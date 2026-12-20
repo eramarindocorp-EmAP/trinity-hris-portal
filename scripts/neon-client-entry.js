@@ -1,2 +1,2 @@
-// Only the public browser SDK is bundled here. No server credentials belong in this repository.
-export { createClient } from '@neon/neon-js';
+// Only public browser SDK modules are bundled here. No server credentials belong in this repository.
+export { createClient, BetterAuthVanillaAdapter } from '@neon/neon-js';
