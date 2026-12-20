@@ -29,7 +29,7 @@ const translations = {
     signInForLive:'Masuk dengan akun resmi untuk membaca data referensi dari Neon.',familiesLoaded:'Job family dimuat',provincesLoaded:'Pemetaan provinsi dimuat',
     experienceLoaded:'Level pengalaman dimuat',jobFamilies:'Job families',provinceRegister:'Daftar provinsi',secureLayer:'LAPISAN DATA AMAN',
     secureText:'Akses data terautentikasi, row-level security, serta izin baca terbatas per kolom.',authConfigured:'Neon Auth telah dikonfigurasi',
-    rlsEnabled:'RLS aktif pada tabel aplikasi',columnRestricted:'Kolom kompensasi sensitif dibatasi',adminProvision:'Perlu provisioning pengguna resmi',
+    rlsEnabled:'RLS aktif pada tabel aplikasi',columnRestricted:'Kolom kompensasi sensitif dibatasi',adminProvision:'Perlu provisioning pengguna resmi',sessionActive:'Sesi akun HRIS terotorisasi aktif',
     workforceCatalog:'KATALOG TENAGA KERJA',jobPositionRegister:'Register Job & Position',jobCatalogText:'Katalog posisi yang dimasukkan ke Neon. Nilai evaluasi dan data internal terbatas tidak ditampilkan.',
     jobTitle:'Nama jabatan',family:'Family',status:'Status',salaryGovernance:'TATA KELOLA GAJI',salaryBook:'White Orchid Salary Book',
     salaryText:'Daftar grade dan status persetujuan. Nominal gaji, midpoint, dan multiplier tidak disediakan melalui portal ini.',
@@ -53,7 +53,7 @@ const translations = {
     signInForLive:'Sign in with an authorized account to read reference data from Neon.',familiesLoaded:'Job families loaded',provincesLoaded:'Province mappings loaded',
     experienceLoaded:'Experience levels loaded',jobFamilies:'Job families',provinceRegister:'Province register',secureLayer:'SECURE DATA LAYER',
     secureText:'Authenticated data access, row-level security, and restricted column-level read permissions.',authConfigured:'Neon Auth configured',
-    rlsEnabled:'RLS enabled on application tables',columnRestricted:'Sensitive compensation columns restricted',adminProvision:'Authorized user provisioning required',
+    rlsEnabled:'RLS enabled on application tables',columnRestricted:'Sensitive compensation columns restricted',adminProvision:'Authorized user provisioning required',sessionActive:'Authorized HRIS account session active',
     workforceCatalog:'WORKFORCE CATALOG',jobPositionRegister:'Job & Position Register',jobCatalogText:'Position records imported into Neon. Internal evaluation scores and restricted fields are not displayed.',
     jobTitle:'Job title',family:'Family',status:'Status',salaryGovernance:'SALARY GOVERNANCE',salaryBook:'White Orchid Salary Book',
     salaryText:'Grade codes and approval status only. Salary amounts, midpoints, and multipliers are not provided through this portal.',
@@ -136,13 +136,17 @@ function scrollToCurrentModule() {
 }
 function setSession(user) {
   currentUser = user || null;
-  $('loginBtn').hidden = !!currentUser;
-  $('sessionControls').hidden = !currentUser;
+  const isAuthenticated = !!currentUser;
+  $('loginBtn').hidden = isAuthenticated;
+  $('sessionControls').hidden = !isAuthenticated;
   $('sessionUser').textContent = currentUser ? (currentUser.name || currentUser.email || 'Authorized user') : '';
-  toggleProtected(!!currentUser);
-  $('liveSummary').hidden = !currentUser;
-  $('organizationLists').hidden = !currentUser;
-  if (!currentUser) {
+  toggleProtected(isAuthenticated);
+  $('liveSummary').hidden = !isAuthenticated;
+  $('organizationLists').hidden = !isAuthenticated;
+  $('signInNotice').hidden = isAuthenticated;
+  $('adminProvisionRow').hidden = isAuthenticated;
+  $('sessionReadyRow').hidden = !isAuthenticated;
+  if (!isAuthenticated) {
     $('familyCount').textContent = '—';
     $('provinceCount').textContent = '—';
     $('experienceCount').textContent = '—';
