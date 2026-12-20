@@ -52,3 +52,6 @@ Until an authorized user is provisioned, sign-in cannot succeed. Public registra
 - Portal reads the full 5,000-row catalogue using 500-row Data API range requests, and renders 50 rows per page with client-side search.
 
 The register is a structured planning catalogue, not a statement of 5,000 approved or occupied positions. Complete job descriptions, JES/PFM scoring, risk assessment, geographic cost evidence and formal Human Capital/Finance approvals before any compensation or payroll use.
+
+## Cross-origin session handling
+The GitHub Pages origin and Neon Auth service use separate origins. The browser adapter explicitly sends cross-origin credentials with `credentials: 'include'`, while Neon Auth's trusted-origin allowlist and Data API CORS allowlist contain the GitHub Pages origin. If a browser blocks third-party cookies, allow the Neon Auth host in that browser's third-party-cookie exceptions; do not disable account verification or RLS.
