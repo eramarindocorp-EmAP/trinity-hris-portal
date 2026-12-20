@@ -74,6 +74,11 @@ function applyLanguage() {
     if (translations[language][key]) node.textContent = translations[language][key];
   });
   $('lang').textContent = language === 'id' ? 'ID / EN' : 'EN / ID';
+  if ($('togglePassword')) {
+    $('togglePassword').textContent = $('password').type === 'password'
+      ? translations[language].showPassword
+      : translations[language].hidePassword;
+  }
 }
 
 function showLoginMode() {
