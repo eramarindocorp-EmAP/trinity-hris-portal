@@ -32,6 +32,9 @@ jobs:
       - name: Bundle official Neon SDK for the browser
         run: npm run build:neon
 
+      - name: Check portal JavaScript syntax
+        run: node --check assets/js/app.js
+
       - name: Commit generated bundle and lockfile
         run: |
           git config user.name "github-actions[bot]"
