@@ -1,0 +1,15 @@
+{
+  "name": "eramarindo-white-orchid-portal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:neon": "esbuild scripts/neon-client-entry.js --bundle --format=esm --platform=browser --target=es2022 --outfile=assets/js/neon-client.js --minify"
+  },
+  "dependencies": {
+    "@neon/neon-js": "0.10.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
