@@ -41,10 +41,10 @@
 
     <section class="section-head"><div><span class="eyebrow" data-i18n="systemOverview">SYSTEM OVERVIEW</span><h2 data-i18n="commandDashboard">Command dashboard</h2></div><span class="muted" data-i18n="illustrative">Design targets and reference framework — not employee or payroll totals.</span></section>
     <section class="stats">
-      <article class="stat"><span data-i18n="positionTarget">Position framework target</span><strong>5,000</strong><small data-i18n="targetOnly">Design target · not imported positions</small></article>
-      <article class="stat"><span data-i18n="provinceTarget">Province coverage target</span><strong>38</strong><small data-i18n="mappingPending">Mapping dataset pending import</small></article>
+      <article class="stat"><span data-i18n="positionTarget">Master Job Position Register</span><strong id="positionKpi">—</strong><small data-i18n="targetOnly">Draft catalogue · pending validation</small></article>
+      <article class="stat"><span data-i18n="provinceTarget">Province coverage</span><strong id="provinceKpi">—</strong><small data-i18n="mappingPending">Zone mapping pending validation</small></article>
+      <article class="stat"><span data-i18n="jobFamilyCount">Job families</span><strong id="familyKpi">—</strong><small data-i18n="familyCoverage">250 disciplines · 10 families</small></article>
       <article class="stat"><span data-i18n="gradeFramework">Salary grade framework</span><strong>G1–G20</strong><small data-i18n="provisional">Provisional reference model</small></article>
-      <article class="stat"><span data-i18n="experienceFramework">Experience levels</span><strong>E1–E6</strong><small data-i18n="sixLevels">Six provisional levels</small></article>
     </section>
 
     <section class="content-grid">
@@ -60,7 +60,7 @@
         </div>
         <div class="reference-grid" id="organizationLists" hidden>
           <div><h4 data-i18n="jobFamilies">Job families</h4><ul id="familyRows" class="simple-list"></ul></div>
-          <div><h4 data-i18n="provinceRegister">Province register</h4><ul id="provinceRows" class="simple-list"></ul></div>
+          <div><h4 data-i18n="provinceRegister">Province register</h4><ul id="provinceRows" class="simple-list"></ul><small class="zone-note" data-i18n="zoneDisclaimer">Z1–Z5 are provisional geographic groupings, not approved salary differentials. IKN remains a separate overlay.</small></div>
         </div>
       </article>
       <article class="panel secure">
@@ -75,8 +75,17 @@
 
     <section class="panel auth-section" id="positions" hidden>
       <div class="panel-head"><div><span class="eyebrow" data-i18n="workforceCatalog">WORKFORCE CATALOG</span><h3 data-i18n="jobPositionRegister">Job & Position Register</h3></div><span class="pill" id="jobCount">0 RECORDS</span></div>
-      <p class="muted" data-i18n="jobCatalogText">Katalog posisi yang telah dimasukkan ke Neon. Nilai evaluasi jabatan dan informasi internal yang tidak diizinkan tidak ditampilkan.</p>
+      <p class="muted" data-i18n="jobCatalogText">Katalog jabatan draft yang disusun dari 250 disiplin dan 20 level karier. Semua grade berstatus menunggu evaluasi.</p>
+      <div class="table-tools">
+        <input id="jobSearch" type="search" data-i18n-placeholder="searchJobs" placeholder="Cari kode jabatan, nama jabatan, atau family…" aria-label="Search job catalogue">
+        <span id="jobPageInfo" class="muted">—</span>
+      </div>
       <div class="table-wrap"><table><thead><tr><th>Job code</th><th data-i18n="jobTitle">Job title</th><th data-i18n="family">Family</th><th>Grade</th><th data-i18n="status">Status</th></tr></thead><tbody id="jobRows"></tbody></table></div>
+      <div class="table-pagination">
+        <button class="btn btn-outline" id="jobPrev" type="button" data-i18n="previousPage" disabled>Previous</button>
+        <span id="jobPageLabel" class="muted">Page 1 of 1</span>
+        <button class="btn btn-outline" id="jobNext" type="button" data-i18n="nextPage" disabled>Next</button>
+      </div>
     </section>
 
     <section class="panel auth-section" id="salary" hidden>
