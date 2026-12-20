@@ -16,6 +16,7 @@ This public repository contains frontend code only. It must never contain databa
 
 The portal:
 - Requires a provisioned Neon Auth account before opening internal modules.
+- Provides Neon Auth email-verification and password-recovery request flows; reset tokens are redeemed by Neon Auth and never stored by the portal.
 - Uses Neon Auth sessions and the Data API's authenticated JWT flow.
 - Reads reference tables only; it does not create, update, or delete records.
 - Requests only approved columns. Salary midpoints, salary-band multipliers, location multipliers, experience multipliers, and allowance rates are not granted to the authenticated Data API role.
@@ -33,6 +34,7 @@ GitHub Pages is configured to publish from `main` and the repository root. The `
 - [x] RLS on application tables.
 - [x] Column-level data permissions to prevent compensation amount exposure.
 - [x] Login/session/logout flow implemented in the frontend.
+- [x] Email verification and password-reset flows implemented using Neon Auth.
 - [x] Read-only reference data panels implemented.
 - [ ] Provision the initial authorized HRIS administrator account.
 - [ ] Complete sign-in and live query tests with that authorized account.
