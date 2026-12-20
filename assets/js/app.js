@@ -441,21 +441,20 @@ $('closeModal').addEventListener('click', closeModal);
 modal.addEventListener('click', (event) => { if (event.target === modal) closeModal(); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !modal.hidden) closeModal(); });
 
+function getSafeAuthErrorDetails(error) {
+  const code = error?.code || error?.body?.code || error?.statusCode || '';
+  const status = error?.status || error?.statusCode || '';
+  const message = error?.message || error?.body?.message || error?.statusText || 'Unknown authentication error';
+  const safeMessage = String(message).replace(/https?:\/\/\S+/gi, '[URL]').replace(/[\r\n]+/g, ' ').slice(0, 180);
+  return { code: String(code).slice(0, 60), status: String(status).slice(0, 12), message: safeMessage };
+}
+
 $('loginForm').addEventListener('submit', async (event) => {
   event.preventDefault();
 
-  // Check the browser's current Neon session before asking Neon to verify
-  // the same credentials again.
-  const alreadySignedIn = currentUser || await syncSession();
-  if (alreadySignedIn) {
-    closeModal();
-    setDataStatus(language === 'id'
-      ? 'Sesi Administrator sudah aktif. Anda telah berhasil masuk.'
-      : 'The Administrator session is already active. You are signed in.', 'success');
-    return;
-  }
-
-  const email = $('email').value.trim();
+  // Always ask Neon Auth to verify the credentials. Do not short-circuit
+  // sign-in based on a possibly stale cached session from another tab.
+  const email = $('email').value.trim().toLowerCase();
   const password = $('password').value;
   const button = $('submitLogin');
   button.disabled = true;
@@ -466,36 +465,48 @@ $('loginForm').addEventListener('submit', async (event) => {
   try {
     const result = await neon.auth.signIn.email({ email, password, rememberMe: true });
     if (result?.error) throw result.error;
-    user = result?.data?.user || result?.user || null;
+
+    const data = result?.data || result;
+    user = data?.user || data?.session?.user || null;
     if (!user) {
       const sessionResult = await neon.auth.getSession();
-      user = sessionResult?.data?.user || null;
+      user = sessionResult?.data?.user || sessionResult?.data?.session?.user || null;
     }
-    if (!user) throw new Error('Neon Auth did not return an authenticated user session.');
+    if (!user) throw new Error('Neon Auth returned no user session after sign-in.');
   } catch (error) {
     console.error('Neon Auth sign-in failed:', error);
-    const detail = String(error?.code || error?.body?.code || error?.message || '').toLowerCase();
+    const info = getSafeAuthErrorDetails(error);
+    const detail = [info.code, info.status ? 'HTTP ' + info.status : '', info.message].filter(Boolean).join(' · ');
+    const normalized = (info.code + ' ' + info.message).toLowerCase();
     let message;
-    if (detail.includes('invalid') || detail.includes('credential') || detail.includes('password')) {
+
+    if (normalized.includes('invalid_credentials') || normalized.includes('invalid email') ||
+        normalized.includes('invalid password') || normalized.includes('credential')) {
       message = language === 'id'
-        ? 'Neon Auth menolak email atau kata sandi. Periksa kembali input atau gunakan Lupa Kata Sandi untuk membuat password baru.'
-        : 'Neon Auth rejected the email or password. Check the input or use Forgot Password to set a new password.';
-    } else if (detail.includes('verify') || detail.includes('unverified')) {
+        ? 'Neon Auth menolak email atau kata sandi. Gunakan password terakhir yang ditetapkan melalui OTP.'
+        : 'Neon Auth rejected the email or password. Use the latest password set through OTP.';
+    } else if (normalized.includes('verify') || normalized.includes('unverified')) {
       message = language === 'id'
         ? 'Email belum terverifikasi. Gunakan Kirim Kode Verifikasi Email.'
         : 'Email is not verified. Use Send Email Verification Code.';
+    } else if (normalized.includes('fetch') || normalized.includes('network') || normalized.includes('cors')) {
+      message = language === 'id'
+        ? 'Browser tidak dapat menjangkau layanan Neon Auth. Periksa koneksi jaringan dan izin origin.'
+        : 'The browser could not reach Neon Auth. Check network connectivity and allowed origins.';
     } else {
       message = language === 'id'
-        ? 'Neon Auth tidak menyelesaikan autentikasi. Detail teknis tercatat di konsol browser.'
-        : 'Neon Auth did not complete authentication. Technical details are recorded in the browser console.';
+        ? 'Neon Auth gagal menyelesaikan login. Detail respons: '
+        : 'Neon Auth could not complete sign-in. Response detail: ';
+      message += detail || (language === 'id' ? 'Tidak ada detail tambahan.' : 'No additional detail.');
     }
+
     showFeedback(message, 'error');
     button.disabled = false;
     button.textContent = translations[language].signIn;
     return;
   }
 
-  // Credentials were accepted. Establish the authenticated UI first.
+  // Credentials were accepted. Establish the authenticated UI immediately.
   setSession(user);
   closeModal();
   $('loginForm').reset();
@@ -503,7 +514,7 @@ $('loginForm').addEventListener('submit', async (event) => {
   $('togglePassword').textContent = translations[language].showPassword;
   window.location.hash = '#overview';
 
-  // Reference queries are a separate operation and cannot invalidate login.
+  // Reference queries are independent and cannot invalidate authentication.
   try {
     setDataStatus(language === 'id' ? 'Login berhasil. Memuat data HRIS…' : 'Sign-in successful. Loading HRIS data…', 'info');
     await loadReferenceData();
