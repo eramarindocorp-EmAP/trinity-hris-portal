@@ -1,29 +1,42 @@
 # ERAMARINDO WHITE ORCHID — Trinity HRIS Portal
 
-Public-facing frontend shell for the Trinity Human Resources Information System.
+GitHub Pages frontend for the Trinity Human Resources Information System.
 
-## Architecture
-- **GitHub Pages:** static frontend only (this repository).
-- **Private source and governance:** `eramarindocorp-EmAP/trinity-hris-command-center`.
-- **Neon:** PostgreSQL, Neon Auth, Data API, and row-level security.
-- **No third-party hosting, Fish/TinyFish, Vercel, or Supabase.**
+## Platform architecture
+- **GitHub Pages** serves the public static portal from this repository.
+- **GitHub Actions** bundles the pinned official `@neon/neon-js` package into a local browser asset. GitHub Pages continues serving from `main / (root)`.
+- **Neon** provides PostgreSQL, Managed Better Auth, the Data API, and Row-Level Security.
+- No Vercel, Supabase, Fish/TinyFish, or separate application-hosting provider is used.
 
-## Security boundaries
-This repository is public by design and must contain frontend code only. Never commit database connection strings, API keys, JWT secrets, OAuth client secrets, passwords, employee personal data, payroll records, confidential salary tables, or internal approvals.
+## Neon connection
+The browser application uses the Neon Auth and Data API endpoints configured for the `trinity_dev` development database. The database schema is `white_orchid`. Authentication is closed to public sign-up.
 
-Neon remains the authority for authentication, authorization, and data access. The portal currently displays a static demonstration dashboard; it does **not** yet retrieve live Neon data or complete sign-in. Sample metrics are illustrative and are not actual employee records or approved positions.
+## Security model
+This public repository contains frontend code only. It must never contain database connection strings with credentials, API keys, JWT signing secrets, SMTP secrets, employee personal data, payroll records, salary amounts, or internal approval/audit records.
 
-## Current status
-- [x] Responsive White Orchid portal shell.
-- [x] Public-safe demonstration interface and access notice.
-- [ ] Enable GitHub Pages from Settings → Pages → Deploy from a branch → `main` → `/ (root)`.
-- [ ] Add the resulting Pages origin to Neon Auth trusted origins and Neon Data API CORS allowlist.
-- [ ] Connect Neon Auth client using public, non-secret configuration only.
-- [ ] Connect approved read-only reference data through Neon Data API and verify RLS.
-- [ ] Complete privileged operations separately; never expose privileged access in browser code.
+The portal:
+- Requires a provisioned Neon Auth account before opening internal modules.
+- Uses Neon Auth sessions and the Data API's authenticated JWT flow.
+- Reads reference tables only; it does not create, update, or delete records.
+- Requests only approved columns. Salary midpoints, salary-band multipliers, location multipliers, experience multipliers, and allowance rates are not granted to the authenticated Data API role.
+- Keeps payroll, approval, import-batch, audit, and job-evaluation tables outside the portal.
 
-## Local preview
-Open `index.html` in a modern browser.
+PostgreSQL RLS remains enabled. Column-level GRANTs are an additional restriction, not a replacement for RLS.
 
-## Release gate
-Do not enable production workflows until security review, authorized-user provisioning, RLS tests, and data classification approval are complete.
+## Deployment
+GitHub Pages is configured to publish from `main` and the repository root. The `Build Neon browser SDK` workflow bundles the pinned SDK and commits the resulting `assets/js/neon-client.js` and lockfile. No Pages source change is required.
+
+## Operational readiness
+- [x] Public White Orchid portal shell.
+- [x] GitHub Pages deployment from repository root.
+- [x] Neon Auth and Data API origin/CORS configured for the Pages origin.
+- [x] RLS on application tables.
+- [x] Column-level data permissions to prevent compensation amount exposure.
+- [x] Login/session/logout flow implemented in the frontend.
+- [x] Read-only reference data panels implemented.
+- [ ] Provision the initial authorized HRIS administrator account.
+- [ ] Complete sign-in and live query tests with that authorized account.
+- [ ] Approve role definitions and separate permissions before payroll or audit modules are developed.
+
+## Important
+Until an authorized user is provisioned, sign-in cannot succeed. Public registration is intentionally disabled. Empty job-family, position, and province tables will show as empty until approved data is imported into Neon.
