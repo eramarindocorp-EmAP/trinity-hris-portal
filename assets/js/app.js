@@ -13,6 +13,8 @@ const modal = $('modal');
 const feedback = $('authFeedback');
 let currentUser = null;
 let language = 'id';
+let activeResetToken = null;
+
 
 const translations = {
   id: {
@@ -37,7 +39,7 @@ const translations = {
     governancePrinciples:'Prinsip Governance',principleOne:'Identitas dan akses terkendali.',principleTwo:'Standar jabatan dan kompensasi yang konsisten.',
     principleThree:'Persetujuan yang dapat ditelusuri dan akuntabel.',signInWhiteOrchid:'Masuk ke White Orchid',
     loginDescription:'Gunakan akun yang telah diotorisasi administrator. Pendaftaran publik dinonaktifkan.',
-    emailAddress:'Alamat email',password:'Kata sandi',accountHelp:'Belum memiliki akun? Hubungi administrator Human Capital untuk provisioning akun. Jangan mengirimkan password melalui chat atau email.'
+    emailAddress:'Alamat email',password:'Kata sandi',forgotPassword:'Lupa kata sandi?',sendVerification:'Kirim tautan verifikasi email',newPassword:'Kata sandi baru',confirmPassword:'Konfirmasi kata sandi baru',setPassword:'Simpan kata sandi baru',accountHelp:'Belum memiliki akun? Hubungi administrator Human Capital untuk provisioning akun. Jangan mengirimkan password melalui chat atau email.'
   },
   en: {
     workspace:'TRINITY WORKSPACE',dashboard:'Dashboard',organization:'Organization',positions:'Job & Position',salary:'Salary Structure',
@@ -61,7 +63,7 @@ const translations = {
     governancePrinciples:'Governance principles',principleOne:'Controlled identity and access.',principleTwo:'Consistent job and compensation standards.',
     principleThree:'Traceable and accountable approvals.',signInWhiteOrchid:'Sign in to White Orchid',
     loginDescription:'Use an account authorized by an administrator. Public registration is disabled.',
-    emailAddress:'Email address',password:'Password',accountHelp:'No account yet? Contact the Human Capital administrator for account provisioning. Never share your password in chat or email.'
+    emailAddress:'Email address',password:'Password',forgotPassword:'Forgot password?',sendVerification:'Send email verification link',newPassword:'New password',confirmPassword:'Confirm new password',setPassword:'Set new password',accountHelp:'No account yet? Contact the Human Capital administrator for account provisioning. Never share your password in chat or email.'
   }
 };
 
@@ -74,12 +76,29 @@ function applyLanguage() {
   $('lang').textContent = language === 'id' ? 'ID / EN' : 'EN / ID';
 }
 
+function showLoginMode() {
+  activeResetToken = null;
+  $('loginTitle').textContent = translations[language].signInWhiteOrchid;
+  $('loginForm').hidden = false;
+  $('authSecondaryActions').hidden = false;
+  $('resetForm').hidden = true;
+}
+function showResetMode(token) {
+  activeResetToken = token;
+  $('loginTitle').textContent = language === 'id' ? 'Buat Kata Sandi Baru' : 'Create a New Password';
+  $('loginForm').hidden = true;
+  $('authSecondaryActions').hidden = true;
+  $('resetForm').hidden = false;
+}
 function openModal(message) {
   modal.hidden = false;
   document.body.style.overflow = 'hidden';
   feedback.textContent = message || '';
   feedback.className = 'auth-feedback' + (message ? ' info' : '');
-  window.setTimeout(() => $('email').focus(), 0);
+  window.setTimeout(() => {
+    if (!$('loginForm').hidden) $('email').focus();
+    else $('newPassword').focus();
+  }, 0);
 }
 function closeModal() {
   modal.hidden = true;
@@ -207,8 +226,103 @@ async function syncSession() {
   }
 }
 
-$('loginBtn').addEventListener('click', () => openModal(''));
-$('heroLogin').addEventListener('click', () => openModal(''));
+$('loginBtn').addEventListener('click', () => { showLoginMode(); openModal(''); });
+$('heroLogin').addEventListener('click', () => { showLoginMode(); openModal(''); });
+
+$('requestReset').addEventListener('click', async () => {
+  const email = $('email').value.trim();
+  if (!email) {
+    showFeedback(language === 'id' ? 'Masukkan alamat email terlebih dahulu.' : 'Enter your email address first.', 'error');
+    $('email').focus();
+    return;
+  }
+  const button = $('requestReset');
+  button.disabled = true;
+  showFeedback(language === 'id' ? 'Meminta tautan pemulihan dari Neon Auth…' : 'Requesting a recovery link from Neon Auth…', 'info');
+  try {
+    const redirectTo = `${window.location.origin}${window.location.pathname}?reset-password=1`;
+    const result = await neon.auth.requestPasswordReset({ email, redirectTo });
+    if (result && result.error) throw result.error;
+    showFeedback(language === 'id'
+      ? 'Permintaan diproses. Periksa Inbox dan Spam untuk email pemulihan dari Neon Auth.'
+      : 'Request processed. Check your Inbox and Spam for the Neon Auth recovery email.', 'success');
+  } catch (error) {
+    console.error('Password recovery request failed:', error);
+    showFeedback(language === 'id'
+      ? 'Tautan pemulihan belum dapat dikirim. Periksa konfigurasi email Neon Auth atau hubungi administrator.'
+      : 'The recovery link could not be sent. Check Neon Auth email delivery configuration or contact the administrator.', 'error');
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$('sendVerification').addEventListener('click', async () => {
+  const email = $('email').value.trim();
+  if (!email) {
+    showFeedback(language === 'id' ? 'Masukkan alamat email terlebih dahulu.' : 'Enter your email address first.', 'error');
+    $('email').focus();
+    return;
+  }
+  const button = $('sendVerification');
+  button.disabled = true;
+  showFeedback(language === 'id' ? 'Meminta tautan verifikasi email…' : 'Requesting an email verification link…', 'info');
+  try {
+    const callbackURL = `${window.location.origin}${window.location.pathname}?email-verified=1`;
+    const result = await neon.auth.sendVerificationEmail({ email, callbackURL });
+    if (result && result.error) throw result.error;
+    showFeedback(language === 'id'
+      ? 'Permintaan verifikasi diproses. Buka email dan klik tautan verifikasi Neon Auth.'
+      : 'Verification request processed. Open your email and click the Neon Auth verification link.', 'success');
+  } catch (error) {
+    console.error('Email verification request failed:', error);
+    showFeedback(language === 'id'
+      ? 'Tautan verifikasi belum dapat dikirim. Periksa layanan email Neon Auth atau hubungi administrator.'
+      : 'The verification link could not be sent. Check Neon Auth email delivery or contact the administrator.', 'error');
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$('resetForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const newPassword = $('newPassword').value;
+  const confirmation = $('confirmPassword').value;
+  if (newPassword.length < 12 || newPassword.length > 128) {
+    showFeedback(language === 'id' ? 'Gunakan kata sandi 12–128 karakter.' : 'Use a password between 12 and 128 characters.', 'error');
+    return;
+  }
+  if (newPassword !== confirmation) {
+    showFeedback(language === 'id' ? 'Konfirmasi kata sandi tidak sama.' : 'Password confirmation does not match.', 'error');
+    return;
+  }
+  if (!activeResetToken) {
+    showFeedback(language === 'id' ? 'Token pemulihan tidak ditemukan. Minta tautan baru.' : 'Recovery token is missing. Request a new link.', 'error');
+    return;
+  }
+  const button = $('submitReset');
+  button.disabled = true;
+  showFeedback(language === 'id' ? 'Menyimpan kata sandi baru ke Neon Auth…' : 'Saving the new password with Neon Auth…', 'info');
+  try {
+    const result = await neon.auth.resetPassword({ newPassword, token: activeResetToken });
+    if (result && result.error) throw result.error;
+    $('resetForm').reset();
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('reset-password');
+    cleanUrl.searchParams.delete('token');
+    window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.hash);
+    showLoginMode();
+    showFeedback(language === 'id'
+      ? 'Kata sandi berhasil dibuat. Karena akun ini belum terverifikasi, kirim tautan verifikasi email sebelum masuk.'
+      : 'Password created successfully. This account is still unverified; send an email verification link before signing in.', 'success');
+  } catch (error) {
+    console.error('Password reset failed:', error);
+    showFeedback(language === 'id'
+      ? 'Kata sandi belum berhasil disimpan. Tautan mungkin kedaluwarsa atau sudah digunakan. Minta tautan pemulihan baru.'
+      : 'Password was not saved. The link may have expired or already been used. Request a new recovery link.', 'error');
+  } finally {
+    button.disabled = false;
+  }
+});
 $('closeModal').addEventListener('click', closeModal);
 modal.addEventListener('click', (event) => { if (event.target === modal) closeModal(); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !modal.hidden) closeModal(); });
@@ -277,5 +391,18 @@ document.querySelectorAll('.nav').forEach((link) => {
 });
 
 applyLanguage();
+
+const queryParams = new URLSearchParams(window.location.search);
+const recoveryToken = queryParams.get('token');
+if (queryParams.get('reset-password') === '1' && recoveryToken) {
+  showResetMode(recoveryToken);
+  openModal(language === 'id' ? 'Tautan pemulihan terdeteksi. Buat kata sandi baru.' : 'Recovery link detected. Create a new password.');
+} else if (queryParams.get('error')) {
+  showLoginMode();
+  openModal(language === 'id' ? 'Tautan autentikasi tidak valid atau telah kedaluwarsa.' : 'The authentication link is invalid or has expired.');
+} else if (queryParams.get('email-verified') === '1') {
+  showLoginMode();
+  openModal(language === 'id' ? 'Tautan verifikasi selesai diproses. Silakan masuk dengan kata sandi baru Anda.' : 'The verification link has been processed. Sign in with your new password.');
+}
 syncSession();
 window.addEventListener('focus', syncSession);
