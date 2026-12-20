@@ -370,6 +370,19 @@ async function loadReferenceData() {
   }
 }
 
+function withTimeout(promise, timeoutMs, code) {
+  let timerId;
+  const timeout = new Promise((_, reject) => {
+    timerId = window.setTimeout(() => {
+      const error = new Error(code);
+      error.code = code;
+      reject(error);
+    }, timeoutMs);
+  });
+  return Promise.race([Promise.resolve(promise), timeout])
+    .finally(() => window.clearTimeout(timerId));
+}
+
 function extractUserFromAuthResponse(result) {
   const data = result?.data || result || {};
   return data?.user || data?.session?.user || result?.session?.user || null;
@@ -384,7 +397,7 @@ async function readNeonSessionUser() {
 async function syncSession() {
   let user = null;
   try {
-    user = await readNeonSessionUser();
+    user = await withTimeout(readNeonSessionUser(), 7000, 'NEON_SESSION_CHECK_TIMEOUT');
   } catch (error) {
     console.error('Neon Auth session check failed:', error);
     setSession(null);
@@ -583,7 +596,11 @@ $('loginForm').addEventListener('submit', async (event) => {
 
   let user = null;
   try {
-    const result = await neon.auth.signIn.email({ email, password, rememberMe: true });
+    const result = await withTimeout(
+      neon.auth.signIn.email({ email, password, rememberMe: true }),
+      15000,
+      'NEON_AUTH_SIGNIN_TIMEOUT'
+    );
     if (result?.error) throw result.error;
 
     user = extractUserFromAuthResponse(result);
@@ -595,7 +612,7 @@ $('loginForm').addEventListener('submit', async (event) => {
     // Some SDK responses may carry an error after the session was issued.
     // Re-check Neon before telling the user that credentials were rejected.
     try {
-      const sessionAfterAttempt = await readNeonSessionUser();
+      const sessionAfterAttempt = await withTimeout(readNeonSessionUser(), 5000, 'NEON_SESSION_RECHECK_TIMEOUT');
       if (sessionAfterAttempt) {
         setSession(sessionAfterAttempt);
         closeModal();
@@ -625,6 +642,14 @@ $('loginForm').addEventListener('submit', async (event) => {
       message = language === 'id'
         ? 'Email belum terverifikasi. Gunakan Kirim Kode Verifikasi Email.'
         : 'Email is not verified. Use Send Email Verification Code.';
+    } else if (normalized.includes('signin_timeout') || normalized.includes('timeout')) {
+      message = language === 'id'
+        ? 'Neon Auth tidak merespons dalam 15 detik. Portal berhenti menunggu; periksa koneksi dan izin cookie pihak ketiga untuk host Neon. Jangan klik Masuk berulang kali.'
+        : 'Neon Auth did not respond within 15 seconds. The portal stopped waiting; check connectivity and third-party cookie permission for the Neon host. Do not repeatedly click Sign in.';
+    } else if (normalized.includes('session_check_timeout')) {
+      message = language === 'id'
+        ? 'Pemeriksaan sesi Neon melewati batas waktu. Portal belum dapat memastikan status login; muat ulang sekali dan coba lagi.'
+        : 'The Neon session check timed out. The portal could not confirm sign-in; reload once and retry.';
     } else if (normalized.includes('fetch') || normalized.includes('network') || normalized.includes('cors')) {
       message = language === 'id'
         ? 'Browser tidak dapat menjangkau layanan Neon Auth. Periksa koneksi jaringan dan izin origin.'
