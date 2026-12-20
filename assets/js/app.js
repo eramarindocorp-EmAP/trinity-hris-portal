@@ -39,7 +39,7 @@ const translations = {
     governancePrinciples:'Prinsip Governance',principleOne:'Identitas dan akses terkendali.',principleTwo:'Standar jabatan dan kompensasi yang konsisten.',
     principleThree:'Persetujuan yang dapat ditelusuri dan akuntabel.',signInWhiteOrchid:'Masuk ke White Orchid',
     loginDescription:'Gunakan akun yang telah diotorisasi administrator. Pendaftaran publik dinonaktifkan.',
-    emailAddress:'Alamat email',password:'Kata sandi',forgotPassword:'Lupa kata sandi?',sendVerification:'Kirim kode verifikasi email',otpCode:'Kode OTP dari email',verifyCode:'Verifikasi kode',newPassword:'Kata sandi baru',confirmPassword:'Konfirmasi kata sandi baru',setPassword:'Simpan kata sandi baru',accountHelp:'Belum memiliki akun? Hubungi administrator Human Capital untuk provisioning akun. Jangan mengirimkan password melalui chat atau email.'
+    emailAddress:'Alamat email',password:'Kata sandi',showPassword:'Tampilkan',hidePassword:'Sembunyikan',forgotPassword:'Lupa kata sandi?',sendVerification:'Kirim kode verifikasi email',otpCode:'Kode OTP dari email',verifyCode:'Verifikasi kode',newPassword:'Kata sandi baru',confirmPassword:'Konfirmasi kata sandi baru',setPassword:'Simpan kata sandi baru',accountHelp:'Belum memiliki akun? Hubungi administrator Human Capital untuk provisioning akun. Jangan mengirimkan password melalui chat atau email.'
   },
   en: {
     workspace:'TRINITY WORKSPACE',dashboard:'Dashboard',organization:'Organization',positions:'Job & Position',salary:'Salary Structure',
@@ -63,7 +63,7 @@ const translations = {
     governancePrinciples:'Governance principles',principleOne:'Controlled identity and access.',principleTwo:'Consistent job and compensation standards.',
     principleThree:'Traceable and accountable approvals.',signInWhiteOrchid:'Sign in to White Orchid',
     loginDescription:'Use an account authorized by an administrator. Public registration is disabled.',
-    emailAddress:'Email address',password:'Password',forgotPassword:'Forgot password?',sendVerification:'Send email verification code',otpCode:'Email OTP code',verifyCode:'Verify code',newPassword:'New password',confirmPassword:'Confirm new password',setPassword:'Set new password',accountHelp:'No account yet? Contact the Human Capital administrator for account provisioning. Never share your password in chat or email.'
+    emailAddress:'Email address',password:'Password',showPassword:'Show',hidePassword:'Hide',forgotPassword:'Forgot password?',sendVerification:'Send email verification code',otpCode:'Email OTP code',verifyCode:'Verify code',newPassword:'New password',confirmPassword:'Confirm new password',setPassword:'Set new password',accountHelp:'No account yet? Contact the Human Capital administrator for account provisioning. Never share your password in chat or email.'
   }
 };
 
@@ -206,15 +206,35 @@ function drawList(id, rows, labelKey, codeKey, emptyText) {
   });
 }
 
+function setDataStatus(message, kind = 'info') {
+  const node = $('dataStatus');
+  node.hidden = !message;
+  node.textContent = message || '';
+  node.className = 'data-status ' + kind;
+}
+
 async function loadReferenceData() {
-  const [grades, families, provinces, experiences, jobs, allowances] = await Promise.all([
-    queryRows('salary_grades', 'grade_code,grade_level,approval_status', 'grade_level'),
-    queryRows('job_families', 'family_code,family_name,validation_status', 'family_code'),
-    queryRows('province_register', 'province_code,province_name,location_code,mapping_status', 'province_name'),
-    queryRows('experience_levels', 'experience_code,level_order,description,approval_status', 'level_order'),
-    queryRows('job_catalog', 'job_code,job_title,family_code,proposed_grade_code,grade_status,job_description_status', 'job_code'),
-    queryRows('allowance_catalog', 'allowance_code,allowance_name,calculation_basis,approval_status', 'allowance_code')
-  ]);
+  const requests = [
+    ['salary grades', () => queryRows('salary_grades', 'grade_code,grade_level,approval_status', 'grade_level')],
+    ['job families', () => queryRows('job_families', 'family_code,family_name,validation_status', 'family_code')],
+    ['province register', () => queryRows('province_register', 'province_code,province_name,location_code,mapping_status', 'province_name')],
+    ['experience levels', () => queryRows('experience_levels', 'experience_code,level_order,description,approval_status', 'level_order')],
+    ['job positions', () => queryRows('job_catalog', 'job_code,job_title,family_code,proposed_grade_code,grade_status,job_description_status', 'job_code')],
+    ['allowance catalogue', () => queryRows('allowance_catalog', 'allowance_code,allowance_name,calculation_basis,approval_status', 'allowance_code')]
+  ];
+
+  const settled = await Promise.all(requests.map(async ([name, run]) => {
+    try { return { name, data: await run(), error: null }; }
+    catch (error) { console.error('Reference query failed:', name, error); return { name, data: [], error }; }
+  }));
+
+  const byName = Object.fromEntries(settled.map((item) => [item.name, item]));
+  const grades = byName['salary grades'].data;
+  const families = byName['job families'].data;
+  const provinces = byName['province register'].data;
+  const experiences = byName['experience levels'].data;
+  const jobs = byName['job positions'].data;
+  const allowances = byName['allowance catalogue'].data;
 
   $('familyCount').textContent = String(families.length);
   $('provinceCount').textContent = String(provinces.length);
@@ -227,6 +247,15 @@ async function loadReferenceData() {
   drawTable('jobRows', jobs, ['job_code','job_title','family_code','proposed_grade_code','grade_status'], language === 'id' ? 'Belum ada posisi yang diimpor ke katalog.' : 'No positions have been imported to the catalogue.');
   drawTable('gradeRows', grades, ['grade_code','grade_level','approval_status'], language === 'id' ? 'Data grade belum tersedia.' : 'No grade data available.');
   drawTable('allowanceRows', allowances, ['allowance_code','allowance_name','calculation_basis','approval_status'], language === 'id' ? 'Belum ada komponen tunjangan.' : 'No allowance components available.');
+
+  const failures = settled.filter((item) => item.error).map((item) => item.name);
+  if (failures.length) {
+    setDataStatus(language === 'id'
+      ? 'Login berhasil, tetapi sebagian data gagal dimuat (' + failures.join(', ') + '). Sesi Anda tetap aktif; periksa izin Data API/RLS.'
+      : 'Sign-in succeeded, but some reference data could not be loaded (' + failures.join(', ') + '). Your session remains active; check Data API/RLS permissions.', 'error');
+  } else {
+    setDataStatus('', 'success');
+  }
 }
 
 async function syncSession() {
@@ -235,14 +264,7 @@ async function syncSession() {
     const user = result && result.data ? result.data.user : null;
     setSession(user);
     if (user) {
-      try {
-        await loadReferenceData();
-      } catch (error) {
-        console.error('Neon reference data request failed:', error);
-        showFeedback(language === 'id'
-          ? 'Sesi aktif, tetapi pembacaan data referensi gagal. Periksa izin Data API dan RLS.'
-          : 'Session is active, but reference data could not be loaded. Check Data API permissions and RLS.', 'error');
-      }
+      await loadReferenceData();
       scrollToCurrentModule();
     }
     return user;
@@ -376,24 +398,57 @@ $('loginForm').addEventListener('submit', async (event) => {
   button.disabled = true;
   button.textContent = language === 'id' ? 'Memverifikasi…' : 'Verifying…';
   showFeedback(language === 'id' ? 'Menghubungkan ke Neon Auth…' : 'Connecting to Neon Auth…', 'info');
+
   try {
     const result = await neon.auth.signIn.email({ email, password, rememberMe: true });
-    const user = result && result.data ? result.data.user : null;
-    if (!user) throw new Error('No user session returned');
+    if (result && result.error) throw result.error;
+
+    let user = result?.data?.user || result?.user || null;
+    if (!user) {
+      const sessionResult = await neon.auth.getSession();
+      user = sessionResult?.data?.user || null;
+    }
+    if (!user) throw new Error('Neon Auth did not return an authenticated user session.');
+
+    // Authentication is complete here. Data API reads must never turn
+    // a successful sign-in into a misleading password error.
     setSession(user);
-    await loadReferenceData();
     closeModal();
     $('loginForm').reset();
+    $('password').type = 'password';
+    $('togglePassword').textContent = translations[language].showPassword;
     window.location.hash = '#overview';
+    setDataStatus(language === 'id' ? 'Login berhasil. Memuat data HRIS…' : 'Sign-in successful. Loading HRIS data…', 'info');
+    await loadReferenceData();
   } catch (error) {
-    console.error('Sign-in failed:', error);
-    showFeedback(language === 'id'
-      ? 'Login belum berhasil. Periksa email/kata sandi atau pastikan akun sudah dibuat dan diotorisasi administrator.'
-      : 'Sign-in failed. Check the email/password or confirm the account has been provisioned and authorized by an administrator.', 'error');
+    console.error('Neon Auth sign-in failed:', error);
+    const detail = String(error?.code || error?.body?.code || error?.message || '').toLowerCase();
+    let message;
+    if (detail.includes('invalid') || detail.includes('credential') || detail.includes('password')) {
+      message = language === 'id'
+        ? 'Neon Auth menolak email atau kata sandi. Periksa kembali input atau gunakan Lupa Kata Sandi untuk membuat password baru.'
+        : 'Neon Auth rejected the email or password. Check the input or use Forgot Password to set a new password.';
+    } else if (detail.includes('verify') || detail.includes('unverified')) {
+      message = language === 'id'
+        ? 'Email belum terverifikasi. Gunakan Kirim Kode Verifikasi Email.'
+        : 'Email is not verified. Use Send Email Verification Code.';
+    } else {
+      message = language === 'id'
+        ? 'Autentikasi belum selesai. Periksa koneksi Neon Auth dan coba kembali. Detail teknis tercatat di konsol browser.'
+        : 'Authentication did not complete. Check the Neon Auth connection and retry. Technical details are recorded in the browser console.';
+    }
+    showFeedback(message, 'error');
   } finally {
     button.disabled = false;
     button.textContent = translations[language].signIn;
   }
+});
+
+$('togglePassword').addEventListener('click', () => {
+  const input = $('password');
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  $('togglePassword').textContent = show ? translations[language].hidePassword : translations[language].showPassword;
 });
 
 $('logoutBtn').addEventListener('click', async () => {
