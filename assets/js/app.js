@@ -1,4 +1,4 @@
-import { createClient } from './neon-client.js';
+import { createClient } from './neon-client.js?v=20261221-loginfix-01';
 
 const AUTH_URL = 'https://ep-quiet-hat-biimid6y.neonauth.c-5.ap-southeast-1.aws.neon.tech/trinity_dev/auth';
 const DATA_API_URL = 'https://ep-quiet-hat-biimid6y.apirest.c-5.ap-southeast-1.aws.neon.tech/trinity_dev/rest/v1';
