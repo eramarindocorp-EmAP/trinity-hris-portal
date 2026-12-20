@@ -10,40 +10,111 @@
 <body>
 <div class="shell">
   <aside class="sidebar">
-    <a class="brand" href="#"><span class="brand-mark">E</span><span><b>ERAMARINDO</b><small>WHITE ORCHID</small></span></a>
-    <div class="side-label">TRINITY WORKSPACE</div>
+    <a class="brand" href="#overview"><span class="brand-mark">E</span><span><b>ERAMARINDO</b><small>WHITE ORCHID</small></span></a>
+    <div class="side-label" data-i18n="workspace">TRINITY WORKSPACE</div>
     <nav>
-      <a class="nav active" href="#overview">▦ <span>Dashboard</span></a>
-      <a class="nav" href="#organization">◫ <span>Organisasi</span></a>
-      <a class="nav" href="#positions">▤ <span>Job & Position</span></a>
-      <a class="nav" href="#salary">◇ <span>Salary Structure</span></a>
-      <a class="nav" href="#governance">⚖ <span>Governance</span></a>
-      <a class="nav" href="#audit">◷ <span>Audit Trail</span></a>
+      <a class="nav active" href="#overview"><span class="nav-icon">▦</span><span data-i18n="dashboard">Dashboard</span></a>
+      <a class="nav" href="#organization"><span class="nav-icon">◫</span><span data-i18n="organization">Organisasi</span></a>
+      <a class="nav" href="#positions" data-private><span class="nav-icon">▤</span><span data-i18n="positions">Job & Position</span><span class="nav-lock">🔒</span></a>
+      <a class="nav" href="#salary" data-private><span class="nav-icon">◇</span><span data-i18n="salary">Salary Structure</span><span class="nav-lock">🔒</span></a>
+      <a class="nav" href="#allowances" data-private><span class="nav-icon">＋</span><span data-i18n="allowances">Tunjangan</span><span class="nav-lock">🔒</span></a>
+      <a class="nav" href="#governance"><span class="nav-icon">⚖</span><span data-i18n="governance">Governance</span></a>
+      <a class="nav" href="#audit" data-private><span class="nav-icon">◷</span><span data-i18n="audit">Audit Trail</span><span class="nav-lock">🔒</span></a>
     </nav>
-    <div class="sidebar-foot"><span class="status-dot"></span> Neon infrastructure<br><small>Authenticated access only</small></div>
+    <div class="sidebar-foot"><span class="status-dot"></span> Neon infrastructure<br><small data-i18n="authOnly">Authenticated access only</small></div>
   </aside>
   <main>
-    <header class="topbar"><div><span class="eyebrow">TRINITY COMMAND CENTER</span><h1>People Governance</h1></div><div class="top-actions"><span class="env">DEVELOPMENT</span><button class="btn btn-outline" id="lang">ID / EN</button><button class="btn btn-gold" id="loginBtn">Sign in</button></div></header>
+    <header class="topbar">
+      <div><span class="eyebrow">TRINITY COMMAND CENTER</span><h1 data-i18n="peopleGovernance">People Governance</h1></div>
+      <div class="top-actions">
+        <span class="env">DEVELOPMENT</span>
+        <button class="btn btn-outline" id="lang" type="button">ID / EN</button>
+        <button class="btn btn-gold" id="loginBtn" type="button" data-i18n="signIn">Sign in</button>
+        <div class="session-controls" id="sessionControls" hidden><span class="user-pill" id="sessionUser"></span><button class="btn btn-outline" id="logoutBtn" type="button" data-i18n="signOut">Sign out</button></div>
+      </div>
+    </header>
+
     <section class="hero" id="overview">
-      <div><div class="eyebrow gold">ONE GATE · ONE STANDARD · ONE COMMAND</div><h2>White Orchid<br><em>People Governance</em></h2><p>Integrated workforce architecture, compensation governance, and accountable human-capital operations.</p><div class="hero-actions"><button class="btn btn-gold" id="heroLogin">Access secure workspace&nbsp; ↗</button><a class="quiet-link" href="#governance">View governance framework</a></div></div>
+      <div><div class="eyebrow gold">ONE GATE · ONE STANDARD · ONE COMMAND</div><h2>White Orchid<br><em>People Governance</em></h2><p data-i18n="heroText">Arsitektur tenaga kerja terpadu, tata kelola kompensasi, dan operasi human capital yang akuntabel.</p><div class="hero-actions"><button class="btn btn-gold" id="heroLogin" type="button" data-i18n="secureAccess">Access secure workspace&nbsp; ↗</button><a class="quiet-link" href="#governance" data-i18n="viewGovernance">View governance framework</a></div></div>
       <div class="hero-orbit"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orchid">✳</div><div class="orbit-caption">TRINITY<br><b>HRIS</b></div></div>
     </section>
-    <section class="section-head"><div><span class="eyebrow">SYSTEM OVERVIEW</span><h2>Command dashboard</h2></div><span class="muted">Information shown here is illustrative</span></section>
+
+    <section class="section-head"><div><span class="eyebrow" data-i18n="systemOverview">SYSTEM OVERVIEW</span><h2 data-i18n="commandDashboard">Command dashboard</h2></div><span class="muted" data-i18n="illustrative">Design targets and reference framework — not employee or payroll totals.</span></section>
     <section class="stats">
-      <article class="stat"><span>Workforce architecture</span><strong>5,000</strong><small>Position framework · target design</small></article>
-      <article class="stat"><span>Province register</span><strong>38</strong><small>National coverage reference</small></article>
-      <article class="stat"><span>Salary grades</span><strong>G1–G20</strong><small>Provisional structure</small></article>
-      <article class="stat"><span>Experience levels</span><strong>6</strong><small>E1–E6 framework</small></article>
+      <article class="stat"><span data-i18n="positionTarget">Position framework target</span><strong>5,000</strong><small data-i18n="targetOnly">Design target · not imported positions</small></article>
+      <article class="stat"><span data-i18n="provinceTarget">Province coverage target</span><strong>38</strong><small data-i18n="mappingPending">Mapping dataset pending import</small></article>
+      <article class="stat"><span data-i18n="gradeFramework">Salary grade framework</span><strong>G1–G20</strong><small data-i18n="provisional">Provisional reference model</small></article>
+      <article class="stat"><span data-i18n="experienceFramework">Experience levels</span><strong>E1–E6</strong><small data-i18n="sixLevels">Six provisional levels</small></article>
     </section>
+
     <section class="content-grid">
-      <article class="panel" id="organization"><div class="panel-head"><div><span class="eyebrow">WORKFORCE DESIGN</span><h3>Integrated architecture</h3></div><span class="pill">Reference model</span></div><p class="muted">A unified framework for job families, position catalogues, experience levels, and location coefficients.</p><div class="progress-list"><div><div><b>Job families</b><span>10 families · proposed taxonomy</span></div><div class="bar"><i style="width:72%"></i></div></div><div><div><b>Grade framework</b><span>20 grades · provisional</span></div><div class="bar"><i style="width:85%"></i></div></div><div><div><b>Governance readiness</b><span>Subject to evaluation and approval</span></div><div class="bar"><i style="width:38%"></i></div></div></div></article>
-      <article class="panel secure"><div class="secure-icon">⌑</div><span class="eyebrow">SECURE DATA LAYER</span><h3>Neon PostgreSQL</h3><p>Authenticated data access, row-level security, and controlled reference-data permissions.</p><div class="secure-row"><span class="status-dot"></span> Neon Data API configured</div><div class="secure-row"><span class="status-dot"></span> RLS enabled on application tables</div><div class="secure-row"><span class="status-dot warn"></span> User provisioning pending</div></article>
+      <article class="panel" id="organization">
+        <div class="panel-head"><div><span class="eyebrow" data-i18n="workforceDesign">WORKFORCE DESIGN</span><h3 data-i18n="architecture">Integrated architecture</h3></div><span class="pill">REFERENCE MODEL</span></div>
+        <p class="muted" data-i18n="architectureText">Kerangka terpadu untuk job family, katalog posisi, level pengalaman, dan referensi wilayah.</p>
+        <div class="public-note" data-i18n="signInForLive">Masuk dengan akun resmi untuk membaca data referensi dari Neon.</div>
+        <div class="live-summary" id="liveSummary" hidden>
+          <div><span data-i18n="familiesLoaded">Job families loaded</span><strong id="familyCount">—</strong></div>
+          <div><span data-i18n="provincesLoaded">Province mappings loaded</span><strong id="provinceCount">—</strong></div>
+          <div><span data-i18n="experienceLoaded">Experience levels loaded</span><strong id="experienceCount">—</strong></div>
+        </div>
+        <div class="reference-grid" id="organizationLists" hidden>
+          <div><h4 data-i18n="jobFamilies">Job families</h4><ul id="familyRows" class="simple-list"></ul></div>
+          <div><h4 data-i18n="provinceRegister">Province register</h4><ul id="provinceRows" class="simple-list"></ul></div>
+        </div>
+      </article>
+      <article class="panel secure">
+        <div class="secure-icon">⌑</div><span class="eyebrow" data-i18n="secureLayer">SECURE DATA LAYER</span><h3>Neon PostgreSQL</h3>
+        <p data-i18n="secureText">Akses data terautentikasi, row-level security, serta izin baca terbatas per kolom.</p>
+        <div class="secure-row"><span class="status-dot"></span><span data-i18n="authConfigured">Neon Auth configured</span></div>
+        <div class="secure-row"><span class="status-dot"></span><span data-i18n="rlsEnabled">RLS enabled on application tables</span></div>
+        <div class="secure-row"><span class="status-dot"></span><span data-i18n="columnRestricted">Sensitive compensation columns restricted</span></div>
+        <div class="secure-row"><span class="status-dot warn"></span><span data-i18n="adminProvision">Authorized user provisioning required</span></div>
+      </article>
     </section>
-    <section class="panel governance" id="governance"><div class="panel-head"><div><span class="eyebrow">CONTROL & ASSURANCE</span><h3>Governance principles</h3></div></div><div class="principles"><div><b>01</b><strong>One Gate</strong><p>Controlled identity and access.</p></div><div><b>02</b><strong>One Standard</strong><p>Consistent job and salary architecture.</p></div><div><b>03</b><strong>One Command</strong><p>Traceable approvals and accountability.</p></div></div></section>
-    <section class="panel notice" id="salary"><div><span class="eyebrow">SALARY GOVERNANCE</span><h3>White Orchid Salary Book</h3><p>Salary structures are provisional reference models. They are not approved payroll rates and are not published in this public portal. Access requires an authorized account and role.</p></div><span class="lock">🔒 CONTROLLED</span></section>
-    <footer id="audit"><span>© 2026 ERAMARINDO CORPORATION · TRINITY HRIS</span><span>GitHub frontend · Neon data & identity</span></footer>
+
+    <section class="panel auth-section" id="positions" hidden>
+      <div class="panel-head"><div><span class="eyebrow" data-i18n="workforceCatalog">WORKFORCE CATALOG</span><h3 data-i18n="jobPositionRegister">Job & Position Register</h3></div><span class="pill" id="jobCount">0 RECORDS</span></div>
+      <p class="muted" data-i18n="jobCatalogText">Katalog posisi yang telah dimasukkan ke Neon. Nilai evaluasi jabatan dan informasi internal yang tidak diizinkan tidak ditampilkan.</p>
+      <div class="table-wrap"><table><thead><tr><th>Job code</th><th data-i18n="jobTitle">Job title</th><th data-i18n="family">Family</th><th>Grade</th><th data-i18n="status">Status</th></tr></thead><tbody id="jobRows"></tbody></table></div>
+    </section>
+
+    <section class="panel auth-section" id="salary" hidden>
+      <div class="panel-head"><div><span class="eyebrow" data-i18n="salaryGovernance">SALARY GOVERNANCE</span><h3 data-i18n="salaryBook">White Orchid Salary Book</h3></div><span class="lock">🔒 CONTROLLED</span></div>
+      <p class="muted" data-i18n="salaryText">Daftar grade dan status persetujuan. Nilai nominal gaji, midpoint, dan multiplier tidak disediakan melalui portal ini.</p>
+      <div class="table-wrap"><table><thead><tr><th>Grade</th><th data-i18n="gradeLevel">Grade level</th><th data-i18n="approvalStatus">Approval status</th></tr></thead><tbody id="gradeRows"></tbody></table></div>
+      <div class="privacy-note" data-i18n="amountsHidden">Nilai kompensasi tetap bersifat terbatas dan tidak ditampilkan.</div>
+    </section>
+
+    <section class="panel auth-section" id="allowances" hidden>
+      <div class="panel-head"><div><span class="eyebrow" data-i18n="benefitGovernance">BENEFIT GOVERNANCE</span><h3 data-i18n="allowanceCatalog">Allowance catalogue</h3></div><span class="pill" id="allowanceCount">0 ITEMS</span></div>
+      <p class="muted" data-i18n="allowanceText">Katalog komponen tunjangan dan status persetujuan; tarif dan nilai perhitungan tidak ditampilkan.</p>
+      <div class="table-wrap"><table><thead><tr><th>Code</th><th data-i18n="allowanceName">Allowance name</th><th data-i18n="basis">Basis</th><th data-i18n="approvalStatus">Approval status</th></tr></thead><tbody id="allowanceRows"></tbody></table></div>
+    </section>
+
+    <section class="panel auth-section" id="audit" hidden>
+      <div class="panel-head"><div><span class="eyebrow">CONTROL & ASSURANCE</span><h3 data-i18n="auditTrail">Audit Trail</h3></div><span class="lock">🔒 RESTRICTED</span></div>
+      <p class="muted" data-i18n="auditText">Data audit tidak dibuka pada portal referensi ini. Akses audit memerlukan kebijakan role dan persetujuan tersendiri.</p>
+    </section>
+
+    <section class="panel governance" id="governance"><div class="panel-head"><div><span class="eyebrow">CONTROL & ASSURANCE</span><h3 data-i18n="governancePrinciples">Governance principles</h3></div></div><div class="principles"><div><b>01</b><strong>One Gate</strong><p data-i18n="principleOne">Identitas dan akses terkendali.</p></div><div><b>02</b><strong>One Standard</strong><p data-i18n="principleTwo">Standar job dan kompensasi yang konsisten.</p></div><div><b>03</b><strong>One Command</strong><p data-i18n="principleThree">Persetujuan yang dapat ditelusuri dan akuntabel.</p></div></div></section>
+    <footer><span>© 2026 ERAMARINDO CORPORATION · TRINITY HRIS</span><span>GitHub Pages frontend · Neon Auth & Data API</span></footer>
   </main>
 </div>
-<div class="modal-backdrop" id="modal" hidden><div class="modal"><button class="close" id="closeModal" aria-label="Close">×</button><span class="eyebrow">SECURE WORKSPACE</span><h2>Sign in to White Orchid</h2><p>Authentication is being connected to the Neon identity service. Account registration is restricted.</p><label>Email address</label><input type="email" placeholder="name@company.com" disabled><label>Password</label><input type="password" placeholder="••••••••" disabled><button class="btn btn-gold full" disabled>Authentication setup pending</button><small>No credentials are collected on this demonstration page.</small></div></div>
-<script src="./assets/js/app.js"></script>
+
+<div class="modal-backdrop" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <button class="close" id="closeModal" aria-label="Close" type="button">×</button>
+    <span class="eyebrow">SECURE WORKSPACE</span><h2 id="loginTitle" data-i18n="signInWhiteOrchid">Sign in to White Orchid</h2>
+    <p data-i18n="loginDescription">Gunakan akun yang sudah diotorisasi oleh administrator. Pendaftaran publik dinonaktifkan.</p>
+    <form id="loginForm">
+      <label for="email" data-i18n="emailAddress">Email address</label><input id="email" name="email" type="email" autocomplete="username" required maxlength="254" placeholder="nama@perusahaan.com">
+      <label for="password" data-i18n="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required minlength="8">
+      <button class="btn btn-gold full" id="submitLogin" type="submit" data-i18n="signIn">Sign in</button>
+    </form>
+    <div class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></div>
+    <small data-i18n="accountHelp">Belum memiliki akun? Hubungi administrator Human Capital untuk provisioning akun. Jangan mengirimkan password melalui chat atau email.</small>
+  </div>
+</div>
+
+<script type="module" src="./assets/js/app.js"></script>
 </body></html>
