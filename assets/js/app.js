@@ -13,7 +13,7 @@ const modal = $('modal');
 const feedback = $('authFeedback');
 let currentUser = null;
 let language = 'id';
-let activeResetToken = null;
+let authFlowMode = null;
 
 
 const translations = {
@@ -39,7 +39,7 @@ const translations = {
     governancePrinciples:'Prinsip Governance',principleOne:'Identitas dan akses terkendali.',principleTwo:'Standar jabatan dan kompensasi yang konsisten.',
     principleThree:'Persetujuan yang dapat ditelusuri dan akuntabel.',signInWhiteOrchid:'Masuk ke White Orchid',
     loginDescription:'Gunakan akun yang telah diotorisasi administrator. Pendaftaran publik dinonaktifkan.',
-    emailAddress:'Alamat email',password:'Kata sandi',forgotPassword:'Lupa kata sandi?',sendVerification:'Kirim tautan verifikasi email',newPassword:'Kata sandi baru',confirmPassword:'Konfirmasi kata sandi baru',setPassword:'Simpan kata sandi baru',accountHelp:'Belum memiliki akun? Hubungi administrator Human Capital untuk provisioning akun. Jangan mengirimkan password melalui chat atau email.'
+    emailAddress:'Alamat email',password:'Kata sandi',forgotPassword:'Lupa kata sandi?',sendVerification:'Kirim kode verifikasi email',otpCode:'Kode OTP dari email',verifyCode:'Verifikasi kode',newPassword:'Kata sandi baru',confirmPassword:'Konfirmasi kata sandi baru',setPassword:'Simpan kata sandi baru',accountHelp:'Belum memiliki akun? Hubungi administrator Human Capital untuk provisioning akun. Jangan mengirimkan password melalui chat atau email.'
   },
   en: {
     workspace:'TRINITY WORKSPACE',dashboard:'Dashboard',organization:'Organization',positions:'Job & Position',salary:'Salary Structure',
@@ -63,7 +63,7 @@ const translations = {
     governancePrinciples:'Governance principles',principleOne:'Controlled identity and access.',principleTwo:'Consistent job and compensation standards.',
     principleThree:'Traceable and accountable approvals.',signInWhiteOrchid:'Sign in to White Orchid',
     loginDescription:'Use an account authorized by an administrator. Public registration is disabled.',
-    emailAddress:'Email address',password:'Password',forgotPassword:'Forgot password?',sendVerification:'Send email verification link',newPassword:'New password',confirmPassword:'Confirm new password',setPassword:'Set new password',accountHelp:'No account yet? Contact the Human Capital administrator for account provisioning. Never share your password in chat or email.'
+    emailAddress:'Email address',password:'Password',forgotPassword:'Forgot password?',sendVerification:'Send email verification code',otpCode:'Email OTP code',verifyCode:'Verify code',newPassword:'New password',confirmPassword:'Confirm new password',setPassword:'Set new password',accountHelp:'No account yet? Contact the Human Capital administrator for account provisioning. Never share your password in chat or email.'
   }
 };
 
@@ -77,18 +77,28 @@ function applyLanguage() {
 }
 
 function showLoginMode() {
-  activeResetToken = null;
+  authFlowMode = null;
   $('loginTitle').textContent = translations[language].signInWhiteOrchid;
   $('loginForm').hidden = false;
   $('authSecondaryActions').hidden = false;
-  $('resetForm').hidden = true;
+  $('otpForm').hidden = true;
+  $('otpResetFields').hidden = true;
 }
-function showResetMode(token) {
-  activeResetToken = token;
-  $('loginTitle').textContent = language === 'id' ? 'Buat Kata Sandi Baru' : 'Create a New Password';
+function showOtpMode(mode) {
+  authFlowMode = mode;
+  $('loginTitle').textContent = mode === 'reset'
+    ? (language === 'id' ? 'Buat Kata Sandi Baru' : 'Create a New Password')
+    : (language === 'id' ? 'Verifikasi Alamat Email' : 'Verify Email Address');
   $('loginForm').hidden = true;
   $('authSecondaryActions').hidden = true;
-  $('resetForm').hidden = false;
+  $('otpForm').hidden = false;
+  $('otpResetFields').hidden = mode !== 'reset';
+  $('submitOtp').textContent = mode === 'reset'
+    ? translations[language].setPassword
+    : translations[language].verifyCode;
+  $('otpCode').value = '';
+  $('newPassword').value = '';
+  $('confirmPassword').value = '';
 }
 function openModal(message) {
   modal.hidden = false;
@@ -97,7 +107,7 @@ function openModal(message) {
   feedback.className = 'auth-feedback' + (message ? ' info' : '');
   window.setTimeout(() => {
     if (!$('loginForm').hidden) $('email').focus();
-    else $('newPassword').focus();
+    else $('otpCode').focus();
   }, 0);
 }
 function closeModal() {
@@ -238,19 +248,19 @@ $('requestReset').addEventListener('click', async () => {
   }
   const button = $('requestReset');
   button.disabled = true;
-  showFeedback(language === 'id' ? 'Meminta tautan pemulihan dari Neon Auth…' : 'Requesting a recovery link from Neon Auth…', 'info');
+  showFeedback(language === 'id' ? 'Meminta kode OTP pemulihan dari Neon Auth…' : 'Requesting a password recovery OTP from Neon Auth…', 'info');
   try {
-    const redirectTo = `${window.location.origin}${window.location.pathname}?reset-password=1`;
-    const result = await neon.auth.requestPasswordReset({ email, redirectTo });
+    const result = await neon.auth.emailOtp.requestPasswordReset({ email });
     if (result && result.error) throw result.error;
+    showOtpMode('reset');
     showFeedback(language === 'id'
-      ? 'Permintaan diproses. Periksa Inbox dan Spam untuk email pemulihan dari Neon Auth.'
-      : 'Request processed. Check your Inbox and Spam for the Neon Auth recovery email.', 'success');
+      ? 'Kode OTP pemulihan telah diminta. Periksa Inbox dan Spam. Masukkan kode tersebut dan buat kata sandi baru.'
+      : 'A password recovery OTP has been requested. Check Inbox and Spam, then enter the code and create a new password.', 'success');
   } catch (error) {
-    console.error('Password recovery request failed:', error);
+    console.error('Password recovery OTP request failed:', error);
     showFeedback(language === 'id'
-      ? 'Tautan pemulihan belum dapat dikirim. Periksa konfigurasi email Neon Auth atau hubungi administrator.'
-      : 'The recovery link could not be sent. Check Neon Auth email delivery configuration or contact the administrator.', 'error');
+      ? 'Kode pemulihan belum dapat dikirim. Periksa layanan email atau konfigurasi Email OTP Neon Auth.'
+      : 'The recovery code could not be sent. Check email delivery or Neon Auth Email OTP configuration.', 'error');
   } finally {
     button.disabled = false;
   }
@@ -265,64 +275,78 @@ $('sendVerification').addEventListener('click', async () => {
   }
   const button = $('sendVerification');
   button.disabled = true;
-  showFeedback(language === 'id' ? 'Meminta tautan verifikasi email…' : 'Requesting an email verification link…', 'info');
+  showFeedback(language === 'id' ? 'Meminta kode verifikasi email…' : 'Requesting an email verification code…', 'info');
   try {
-    const callbackURL = `${window.location.origin}${window.location.pathname}?email-verified=1`;
-    const result = await neon.auth.sendVerificationEmail({ email, callbackURL });
+    const result = await neon.auth.emailOtp.sendVerificationOtp({ email, type: 'email-verification' });
     if (result && result.error) throw result.error;
+    showOtpMode('verify');
     showFeedback(language === 'id'
-      ? 'Permintaan verifikasi diproses. Buka email dan klik tautan verifikasi Neon Auth.'
-      : 'Verification request processed. Open your email and click the Neon Auth verification link.', 'success');
+      ? 'Kode verifikasi telah diminta. Periksa Inbox dan Spam, lalu masukkan kode OTP.'
+      : 'The verification code has been requested. Check Inbox and Spam, then enter the OTP.', 'success');
   } catch (error) {
-    console.error('Email verification request failed:', error);
+    console.error('Email verification OTP request failed:', error);
     showFeedback(language === 'id'
-      ? 'Tautan verifikasi belum dapat dikirim. Periksa layanan email Neon Auth atau hubungi administrator.'
-      : 'The verification link could not be sent. Check Neon Auth email delivery or contact the administrator.', 'error');
+      ? 'Kode verifikasi belum dapat dikirim. Periksa layanan email atau konfigurasi Email OTP Neon Auth.'
+      : 'The verification code could not be sent. Check email delivery or Neon Auth Email OTP configuration.', 'error');
   } finally {
     button.disabled = false;
   }
 });
 
-$('resetForm').addEventListener('submit', async (event) => {
+$('otpForm').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const newPassword = $('newPassword').value;
-  const confirmation = $('confirmPassword').value;
-  if (newPassword.length < 12 || newPassword.length > 128) {
-    showFeedback(language === 'id' ? 'Gunakan kata sandi 12–128 karakter.' : 'Use a password between 12 and 128 characters.', 'error');
+  const email = $('email').value.trim();
+  const otp = $('otpCode').value.trim();
+  if (!/^[0-9]{6,8}$/.test(otp)) {
+    showFeedback(language === 'id' ? 'Masukkan kode OTP angka yang dikirim ke email.' : 'Enter the numeric OTP sent to your email.', 'error');
     return;
   }
-  if (newPassword !== confirmation) {
-    showFeedback(language === 'id' ? 'Konfirmasi kata sandi tidak sama.' : 'Password confirmation does not match.', 'error');
-    return;
-  }
-  if (!activeResetToken) {
-    showFeedback(language === 'id' ? 'Token pemulihan tidak ditemukan. Minta tautan baru.' : 'Recovery token is missing. Request a new link.', 'error');
-    return;
-  }
-  const button = $('submitReset');
+
+  const button = $('submitOtp');
   button.disabled = true;
-  showFeedback(language === 'id' ? 'Menyimpan kata sandi baru ke Neon Auth…' : 'Saving the new password with Neon Auth…', 'info');
+  showFeedback(language === 'id' ? 'Memverifikasi kode dengan Neon Auth…' : 'Verifying the code with Neon Auth…', 'info');
+
   try {
-    const result = await neon.auth.resetPassword({ newPassword, token: activeResetToken });
-    if (result && result.error) throw result.error;
-    $('resetForm').reset();
-    const cleanUrl = new URL(window.location.href);
-    cleanUrl.searchParams.delete('reset-password');
-    cleanUrl.searchParams.delete('token');
-    window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.hash);
-    showLoginMode();
-    showFeedback(language === 'id'
-      ? 'Kata sandi berhasil dibuat. Karena akun ini belum terverifikasi, kirim tautan verifikasi email sebelum masuk.'
-      : 'Password created successfully. This account is still unverified; send an email verification link before signing in.', 'success');
+    let result;
+    if (authFlowMode === 'verify') {
+      result = await neon.auth.emailOtp.verifyEmail({ email, otp });
+      if (result && result.error) throw result.error;
+      $('otpForm').reset();
+      showLoginMode();
+      showFeedback(language === 'id'
+        ? 'Email berhasil diverifikasi. Sekarang pilih Lupa Kata Sandi untuk menetapkan password pertama, lalu masuk.'
+        : 'Email verified. Now choose Forgot Password to set your first password, then sign in.', 'success');
+    } else if (authFlowMode === 'reset') {
+      const newPassword = $('newPassword').value;
+      const confirmation = $('confirmPassword').value;
+      if (newPassword.length < 12 || newPassword.length > 128) {
+        showFeedback(language === 'id' ? 'Gunakan kata sandi 12–128 karakter.' : 'Use a password between 12 and 128 characters.', 'error');
+        return;
+      }
+      if (newPassword !== confirmation) {
+        showFeedback(language === 'id' ? 'Konfirmasi kata sandi tidak sama.' : 'Password confirmation does not match.', 'error');
+        return;
+      }
+      result = await neon.auth.emailOtp.resetPassword({ email, otp, password: newPassword });
+      if (result && result.error) throw result.error;
+      $('otpForm').reset();
+      showLoginMode();
+      showFeedback(language === 'id'
+        ? 'Kata sandi baru berhasil disimpan. Jika email belum diverifikasi, gunakan Kirim Kode Verifikasi Email sebelum login.'
+        : 'The new password was saved. If the email is not verified yet, use Send Email Verification Code before signing in.', 'success');
+    } else {
+      throw new Error('No active OTP flow');
+    }
   } catch (error) {
-    console.error('Password reset failed:', error);
+    console.error('Email OTP action failed:', error);
     showFeedback(language === 'id'
-      ? 'Kata sandi belum berhasil disimpan. Tautan mungkin kedaluwarsa atau sudah digunakan. Minta tautan pemulihan baru.'
-      : 'Password was not saved. The link may have expired or already been used. Request a new recovery link.', 'error');
+      ? 'Kode OTP tidak berhasil diproses. Periksa kodenya, masa berlaku, atau minta kode baru.'
+      : 'The OTP could not be processed. Check the code and expiry, or request a new code.', 'error');
   } finally {
     button.disabled = false;
   }
 });
+
 $('closeModal').addEventListener('click', closeModal);
 modal.addEventListener('click', (event) => { if (event.target === modal) closeModal(); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !modal.hidden) closeModal(); });
@@ -391,18 +415,6 @@ document.querySelectorAll('.nav').forEach((link) => {
 });
 
 applyLanguage();
-
-const queryParams = new URLSearchParams(window.location.search);
-const recoveryToken = queryParams.get('token');
-if (queryParams.get('reset-password') === '1' && recoveryToken) {
-  showResetMode(recoveryToken);
-  openModal(language === 'id' ? 'Tautan pemulihan terdeteksi. Buat kata sandi baru.' : 'Recovery link detected. Create a new password.');
-} else if (queryParams.get('error')) {
-  showLoginMode();
-  openModal(language === 'id' ? 'Tautan autentikasi tidak valid atau telah kedaluwarsa.' : 'The authentication link is invalid or has expired.');
-} else if (queryParams.get('email-verified') === '1') {
-  showLoginMode();
-  openModal(language === 'id' ? 'Tautan verifikasi selesai diproses. Silakan masuk dengan kata sandi baru Anda.' : 'The verification link has been processed. Sign in with your new password.');
-}
+showLoginMode();
 syncSession();
 window.addEventListener('focus', syncSession);
