@@ -14,6 +14,10 @@ const feedback = $('authFeedback');
 let currentUser = null;
 let language = 'id';
 let authFlowMode = null;
+let cachedJobRows = [];
+let filteredJobRows = [];
+let currentJobPage = 1;
+const JOB_PAGE_SIZE = 50;
 
 
 const translations = {
@@ -22,16 +26,17 @@ const translations = {
     allowances:'Tunjangan',governance:'Governance',audit:'Audit Trail',authOnly:'Hanya akses terautentikasi',
     peopleGovernance:'People Governance',signIn:'Masuk',signOut:'Keluar',heroText:'Arsitektur tenaga kerja terpadu, tata kelola kompensasi, dan operasi human capital yang akuntabel.',
     secureAccess:'Akses ruang kerja aman ↗',openWorkspace:'Buka ruang kerja internal ↗',viewGovernance:'Lihat kerangka governance',systemOverview:'IKHTISAR SISTEM',commandDashboard:'Dashboard Komando',
-    illustrative:'Target desain dan kerangka referensi — bukan total karyawan atau payroll.',positionTarget:'Target kerangka posisi',
-    targetOnly:'Target desain · posisi belum diimpor',provinceTarget:'Target cakupan provinsi',mappingPending:'Data pemetaan menunggu impor',
-    gradeFramework:'Kerangka salary grade',provisional:'Model referensi sementara',experienceFramework:'Level pengalaman',sixLevels:'Enam level sementara',
+    illustrative:'Target desain dan kerangka referensi — bukan total karyawan atau payroll.',positionTarget:'Daftar Induk Jabatan',
+    targetOnly:'5.000 entri draft · menunggu validasi',provinceTarget:'Cakupan 38 Provinsi',mappingPending:'Pemetaan zona · menunggu validasi',
+    jobFamilyCount:'Job Families',familyCoverage:'10 keluarga · 250 disiplin',
+    gradeFramework:'Salary Grades G1–G20',provisional:'Seluruh grade masih sementara',experienceFramework:'Level pengalaman',sixLevels:'Enam level sementara',
     workforceDesign:'DESAIN TENAGA KERJA',architecture:'Arsitektur terintegrasi',architectureText:'Kerangka terpadu untuk job family, katalog posisi, level pengalaman, dan referensi wilayah.',
     signInForLive:'Masuk dengan akun resmi untuk membaca data referensi dari Neon.',familiesLoaded:'Job family dimuat',provincesLoaded:'Pemetaan provinsi dimuat',
-    experienceLoaded:'Level pengalaman dimuat',jobFamilies:'Job families',provinceRegister:'Daftar provinsi',secureLayer:'LAPISAN DATA AMAN',
+    experienceLoaded:'Level pengalaman dimuat',jobFamilies:'Job families',provinceRegister:'Daftar provinsi',zoneDisclaimer:'Z1–Z5 adalah pengelompokan geografis sementara, bukan diferensial gaji yang disetujui. Overlay IKN tetap terpisah.',secureLayer:'LAPISAN DATA AMAN',
     secureText:'Akses data terautentikasi, row-level security, serta izin baca terbatas per kolom.',authConfigured:'Neon Auth telah dikonfigurasi',
     rlsEnabled:'RLS aktif pada tabel aplikasi',columnRestricted:'Kolom kompensasi sensitif dibatasi',adminProvision:'Perlu provisioning pengguna resmi',sessionActive:'Sesi akun HRIS terotorisasi aktif',
-    workforceCatalog:'KATALOG TENAGA KERJA',jobPositionRegister:'Register Job & Position',jobCatalogText:'Katalog posisi yang dimasukkan ke Neon. Nilai evaluasi dan data internal terbatas tidak ditampilkan.',
-    jobTitle:'Nama jabatan',family:'Family',status:'Status',salaryGovernance:'TATA KELOLA GAJI',salaryBook:'White Orchid Salary Book',
+    workforceCatalog:'KATALOG TENAGA KERJA',jobPositionRegister:'Register Job & Position',jobCatalogText:'5.000 entri draft dari 250 disiplin × 20 level karier. Semua entri menunggu evaluasi jabatan dan validasi Human Capital.',
+    jobTitle:'Nama jabatan',family:'Family',status:'Status',searchJobs:'Cari kode jabatan, nama, atau family…',previousPage:'Sebelumnya',nextPage:'Berikutnya',salaryGovernance:'TATA KELOLA GAJI',salaryBook:'White Orchid Salary Book',
     salaryText:'Daftar grade dan status persetujuan. Nominal gaji, midpoint, dan multiplier tidak disediakan melalui portal ini.',
     gradeLevel:'Level grade',approvalStatus:'Status persetujuan',amountsHidden:'Nilai kompensasi tetap terbatas dan tidak ditampilkan.',
     benefitGovernance:'TATA KELOLA TUNJANGAN',allowanceCatalog:'Katalog Tunjangan',allowanceText:'Katalog komponen tunjangan dan status persetujuan; tarif dan nilai perhitungan tidak ditampilkan.',
@@ -46,16 +51,17 @@ const translations = {
     allowances:'Allowances',governance:'Governance',audit:'Audit Trail',authOnly:'Authenticated access only',
     peopleGovernance:'People Governance',signIn:'Sign in',signOut:'Sign out',heroText:'Integrated workforce architecture, compensation governance, and accountable human-capital operations.',
     secureAccess:'Access secure workspace ↗',openWorkspace:'Open secure workspace ↗',viewGovernance:'View governance framework',systemOverview:'SYSTEM OVERVIEW',commandDashboard:'Command dashboard',
-    illustrative:'Design targets and reference framework — not employee or payroll totals.',positionTarget:'Position framework target',
-    targetOnly:'Design target · not imported positions',provinceTarget:'Province coverage target',mappingPending:'Province mapping dataset pending import',
-    gradeFramework:'Salary grade framework',provisional:'Provisional reference model',experienceFramework:'Experience levels',sixLevels:'Six provisional levels',
+    illustrative:'Design targets and reference framework — not employee or payroll totals.',positionTarget:'Master Job Position Register',
+    targetOnly:'5,000 draft entries · pending validation',provinceTarget:'38-province coverage',mappingPending:'Zone mapping · pending validation',
+    jobFamilyCount:'Job families',familyCoverage:'10 families · 250 disciplines',
+    gradeFramework:'Salary grades G1–G20',provisional:'All grades remain provisional',experienceFramework:'Experience levels',sixLevels:'Six provisional levels',
     workforceDesign:'WORKFORCE DESIGN',architecture:'Integrated architecture',architectureText:'Unified framework for job families, position catalogue, experience levels, and location references.',
     signInForLive:'Sign in with an authorized account to read reference data from Neon.',familiesLoaded:'Job families loaded',provincesLoaded:'Province mappings loaded',
-    experienceLoaded:'Experience levels loaded',jobFamilies:'Job families',provinceRegister:'Province register',secureLayer:'SECURE DATA LAYER',
+    experienceLoaded:'Experience levels loaded',jobFamilies:'Job families',provinceRegister:'Province register',zoneDisclaimer:'Z1–Z5 are provisional geographic groupings, not approved salary differentials. IKN remains a separate overlay.',secureLayer:'SECURE DATA LAYER',
     secureText:'Authenticated data access, row-level security, and restricted column-level read permissions.',authConfigured:'Neon Auth configured',
     rlsEnabled:'RLS enabled on application tables',columnRestricted:'Sensitive compensation columns restricted',adminProvision:'Authorized user provisioning required',sessionActive:'Authorized HRIS account session active',
-    workforceCatalog:'WORKFORCE CATALOG',jobPositionRegister:'Job & Position Register',jobCatalogText:'Position records imported into Neon. Internal evaluation scores and restricted fields are not displayed.',
-    jobTitle:'Job title',family:'Family',status:'Status',salaryGovernance:'SALARY GOVERNANCE',salaryBook:'White Orchid Salary Book',
+    workforceCatalog:'WORKFORCE CATALOG',jobPositionRegister:'Job & Position Register',jobCatalogText:'5,000 draft entries across 250 disciplines × 20 career levels. Every entry is pending job evaluation and Human Capital validation.',
+    jobTitle:'Job title',family:'Family',status:'Status',searchJobs:'Search job code, title, or family…',previousPage:'Previous',nextPage:'Next',salaryGovernance:'SALARY GOVERNANCE',salaryBook:'White Orchid Salary Book',
     salaryText:'Grade codes and approval status only. Salary amounts, midpoints, and multipliers are not provided through this portal.',
     gradeLevel:'Grade level',approvalStatus:'Approval status',amountsHidden:'Compensation values remain restricted and are not displayed.',
     benefitGovernance:'BENEFIT GOVERNANCE',allowanceCatalog:'Allowance catalogue',allowanceText:'Allowance components and approval status only; rates and calculation amounts are not displayed.',
@@ -80,7 +86,12 @@ function applyLanguage() {
     const key = node.dataset.i18n;
     if (translations[language][key]) node.textContent = translations[language][key];
   });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
+    const key = node.dataset.i18nPlaceholder;
+    if (translations[language][key]) node.placeholder = translations[language][key];
+  });
   $('lang').textContent = language === 'id' ? 'ID / EN' : 'EN / ID';
+  if (cachedJobRows.length) renderJobPage();
   updateHeroAction();
   if ($('togglePassword')) {
     $('togglePassword').textContent = $('password').type === 'password'
@@ -169,15 +180,33 @@ function setSession(user) {
     $('familyCount').textContent = '—';
     $('provinceCount').textContent = '—';
     $('experienceCount').textContent = '—';
+    $('positionKpi').textContent = '—';
+    $('provinceKpi').textContent = '—';
+    $('familyKpi').textContent = '—';
+    cachedJobRows = [];
+    filteredJobRows = [];
+    currentJobPage = 1;
+    renderJobPage();
   }
 }
 
 async function queryRows(table, columns, orderColumn) {
-  let query = neon.from(table).select(columns);
-  if (orderColumn) query = query.order(orderColumn, { ascending: true });
-  const result = await query.limit(500);
-  if (result.error) throw result.error;
-  return Array.isArray(result.data) ? result.data : [];
+  const pageSize = 500; // Neon Data API maximum rows per request.
+  const maxRows = 10000; // Safety ceiling for one portal reference-data load.
+  const rows = [];
+  let offset = 0;
+
+  while (offset < maxRows) {
+    let query = neon.from(table).select(columns);
+    if (orderColumn) query = query.order(orderColumn, { ascending: true });
+    const result = await query.range(offset, offset + pageSize - 1);
+    if (result.error) throw result.error;
+    const page = Array.isArray(result.data) ? result.data : [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+    offset += pageSize;
+  }
+  return rows;
 }
 
 function addCell(row, value) {
@@ -225,6 +254,59 @@ function drawList(id, rows, labelKey, codeKey, emptyText) {
   });
 }
 
+function drawProvinceList(rows) {
+  const list = $('provinceRows');
+  list.replaceChildren();
+  if (!rows.length) {
+    const li = document.createElement('li');
+    li.className = 'empty-list';
+    li.textContent = language === 'id' ? 'Belum ada pemetaan provinsi.' : 'No province mappings imported.';
+    list.appendChild(li);
+    return;
+  }
+  rows.forEach((item) => {
+    const li = document.createElement('li');
+    const strong = document.createElement('strong');
+    strong.textContent = item.province_name || item.province_code || '—';
+    const small = document.createElement('small');
+    small.textContent = [item.province_code, item.location_code, item.mapping_status].filter(Boolean).join(' · ');
+    li.append(strong, small);
+    list.appendChild(li);
+  });
+}
+
+function renderJobPage() {
+  const search = ($('jobSearch')?.value || '').trim().toLowerCase();
+  filteredJobRows = search
+    ? cachedJobRows.filter((item) =>
+        [item.job_code, item.job_title, item.family_code, item.proposed_grade_code, item.grade_status]
+          .some((value) => String(value || '').toLowerCase().includes(search)))
+    : cachedJobRows;
+
+  const total = filteredJobRows.length;
+  const totalPages = Math.max(1, Math.ceil(total / JOB_PAGE_SIZE));
+  currentJobPage = Math.min(Math.max(1, currentJobPage), totalPages);
+  const startIndex = total ? (currentJobPage - 1) * JOB_PAGE_SIZE : 0;
+  const pageRows = filteredJobRows.slice(startIndex, startIndex + JOB_PAGE_SIZE);
+  const endIndex = Math.min(startIndex + JOB_PAGE_SIZE, total);
+
+  drawTable('jobRows', pageRows,
+    ['job_code','job_title','family_code','proposed_grade_code','grade_status'],
+    language === 'id' ? 'Tidak ada jabatan yang cocok dengan pencarian.' : 'No job positions match this search.');
+
+  $('jobPageInfo').textContent = total
+    ? (language === 'id'
+        ? 'Menampilkan ' + (startIndex + 1) + '–' + endIndex + ' dari ' + total.toLocaleString('id-ID') + ' hasil'
+        : 'Showing ' + (startIndex + 1) + '–' + endIndex + ' of ' + total.toLocaleString('en-US') + ' results')
+    : (language === 'id' ? 'Tidak ada hasil' : 'No results');
+
+  $('jobPageLabel').textContent = language === 'id'
+    ? 'Halaman ' + currentJobPage + ' dari ' + totalPages
+    : 'Page ' + currentJobPage + ' of ' + totalPages;
+  $('jobPrev').disabled = currentJobPage <= 1 || total === 0;
+  $('jobNext').disabled = currentJobPage >= totalPages || total === 0;
+}
+
 function setDataStatus(message, kind = 'info') {
   const node = $('dataStatus');
   node.hidden = !message;
@@ -258,12 +340,18 @@ async function loadReferenceData() {
   $('familyCount').textContent = String(families.length);
   $('provinceCount').textContent = String(provinces.length);
   $('experienceCount').textContent = String(experiences.length);
-  $('jobCount').textContent = jobs.length + ' RECORDS';
+  $('jobCount').textContent = jobs.length.toLocaleString(language === 'id' ? 'id-ID' : 'en-US') + ' RECORDS';
   $('allowanceCount').textContent = allowances.length + ' ITEMS';
 
+  $('positionKpi').textContent = jobs.length.toLocaleString(language === 'id' ? 'id-ID' : 'en-US');
+  $('provinceKpi').textContent = String(provinces.length);
+  $('familyKpi').textContent = String(families.length);
+
+  cachedJobRows = jobs;
+  currentJobPage = 1;
   drawList('familyRows', families, 'family_name', 'family_code', language === 'id' ? 'Belum ada data job family.' : 'No job family data imported.');
-  drawList('provinceRows', provinces, 'province_name', 'province_code', language === 'id' ? 'Belum ada pemetaan provinsi.' : 'No province mappings imported.');
-  drawTable('jobRows', jobs, ['job_code','job_title','family_code','proposed_grade_code','grade_status'], language === 'id' ? 'Belum ada posisi yang diimpor ke katalog.' : 'No positions have been imported to the catalogue.');
+  drawProvinceList(provinces);
+  renderJobPage();
   drawTable('gradeRows', grades, ['grade_code','grade_level','approval_status'], language === 'id' ? 'Data grade belum tersedia.' : 'No grade data available.');
   drawTable('allowanceRows', allowances, ['allowance_code','allowance_name','calculation_basis','approval_status'], language === 'id' ? 'Belum ada komponen tunjangan.' : 'No allowance components available.');
 
@@ -607,6 +695,19 @@ $('logoutBtn').addEventListener('click', async () => {
   } finally {
     button.disabled = false;
   }
+});
+
+$('jobSearch').addEventListener('input', () => {
+  currentJobPage = 1;
+  renderJobPage();
+});
+$('jobPrev').addEventListener('click', () => {
+  currentJobPage = Math.max(1, currentJobPage - 1);
+  renderJobPage();
+});
+$('jobNext').addEventListener('click', () => {
+  currentJobPage += 1;
+  renderJobPage();
 });
 
 $('lang').addEventListener('click', () => {
