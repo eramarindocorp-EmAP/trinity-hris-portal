@@ -277,11 +277,21 @@ async function loadReferenceData() {
   }
 }
 
+function extractUserFromAuthResponse(result) {
+  const data = result?.data || result || {};
+  return data?.user || data?.session?.user || result?.session?.user || null;
+}
+
+async function readNeonSessionUser() {
+  const result = await neon.auth.getSession();
+  const user = extractUserFromAuthResponse(result);
+  return user;
+}
+
 async function syncSession() {
   let user = null;
   try {
-    const result = await neon.auth.getSession();
-    user = result?.data?.user || null;
+    user = await readNeonSessionUser();
   } catch (error) {
     console.error('Neon Auth session check failed:', error);
     setSession(null);
@@ -452,11 +462,28 @@ function getSafeAuthErrorDetails(error) {
 $('loginForm').addEventListener('submit', async (event) => {
   event.preventDefault();
 
-  // Always ask Neon Auth to verify the credentials. Do not short-circuit
-  // sign-in based on a possibly stale cached session from another tab.
   const email = $('email').value.trim().toLowerCase();
   const password = $('password').value;
   const button = $('submitLogin');
+
+  // First resolve any valid session already restored by Neon Auth.
+  // Do not submit credentials over a current authenticated session.
+  try {
+    const currentUserFromNeon = currentUser || await readNeonSessionUser();
+    if (currentUserFromNeon) {
+      setSession(currentUserFromNeon);
+      closeModal();
+      setDataStatus(language === 'id'
+        ? 'Sesi Administrator sudah aktif. Anda telah berhasil masuk.'
+        : 'The Administrator session is already active. You are signed in.', 'success');
+      return;
+    }
+  } catch (sessionError) {
+    // Continue with explicit sign-in; a cached-session lookup error
+    // should not prevent Neon from validating the submitted credentials.
+    console.warn('Cached Neon session lookup failed before sign-in:', sessionError);
+  }
+
   button.disabled = true;
   button.textContent = language === 'id' ? 'Memverifikasi…' : 'Verifying…';
   showFeedback(language === 'id' ? 'Menghubungkan ke Neon Auth…' : 'Connecting to Neon Auth…', 'info');
@@ -466,15 +493,31 @@ $('loginForm').addEventListener('submit', async (event) => {
     const result = await neon.auth.signIn.email({ email, password, rememberMe: true });
     if (result?.error) throw result.error;
 
-    const data = result?.data || result;
-    user = data?.user || data?.session?.user || null;
-    if (!user) {
-      const sessionResult = await neon.auth.getSession();
-      user = sessionResult?.data?.user || sessionResult?.data?.session?.user || null;
-    }
-    if (!user) throw new Error('Neon Auth returned no user session after sign-in.');
+    user = extractUserFromAuthResponse(result);
+    if (!user) user = await readNeonSessionUser();
+    if (!user) throw new Error('Neon Auth accepted the request but returned no readable user session.');
   } catch (error) {
     console.error('Neon Auth sign-in failed:', error);
+
+    // Some SDK responses may carry an error after the session was issued.
+    // Re-check Neon before telling the user that credentials were rejected.
+    try {
+      const sessionAfterAttempt = await readNeonSessionUser();
+      if (sessionAfterAttempt) {
+        setSession(sessionAfterAttempt);
+        closeModal();
+        $('loginForm').reset();
+        $('password').type = 'password';
+        $('togglePassword').textContent = translations[language].showPassword;
+        setDataStatus(language === 'id'
+          ? 'Neon sudah membuat sesi Administrator. Login berhasil; jendela masuk ditutup.'
+          : 'Neon created an Administrator session. Sign-in succeeded; the login dialog was closed.', 'success');
+        return;
+      }
+    } catch (sessionError) {
+      console.warn('Session verification after sign-in attempt failed:', sessionError);
+    }
+
     const info = getSafeAuthErrorDetails(error);
     const detail = [info.code, info.status ? 'HTTP ' + info.status : '', info.message].filter(Boolean).join(' · ');
     const normalized = (info.code + ' ' + info.message).toLowerCase();
@@ -495,8 +538,8 @@ $('loginForm').addEventListener('submit', async (event) => {
         : 'The browser could not reach Neon Auth. Check network connectivity and allowed origins.';
     } else {
       message = language === 'id'
-        ? 'Neon Auth gagal menyelesaikan login. Detail respons: '
-        : 'Neon Auth could not complete sign-in. Response detail: ';
+        ? 'Neon Auth belum menyelesaikan login. Detail respons: '
+        : 'Neon Auth did not complete sign-in. Response detail: ';
       message += detail || (language === 'id' ? 'Tidak ada detail tambahan.' : 'No additional detail.');
     }
 
@@ -506,7 +549,7 @@ $('loginForm').addEventListener('submit', async (event) => {
     return;
   }
 
-  // Credentials were accepted. Establish the authenticated UI immediately.
+  // Credentials were accepted. Establish authenticated UI immediately.
   setSession(user);
   closeModal();
   $('loginForm').reset();
@@ -514,7 +557,7 @@ $('loginForm').addEventListener('submit', async (event) => {
   $('togglePassword').textContent = translations[language].showPassword;
   window.location.hash = '#overview';
 
-  // Reference queries are independent and cannot invalidate authentication.
+  // Reference queries remain independent from successful authentication.
   try {
     setDataStatus(language === 'id' ? 'Login berhasil. Memuat data HRIS…' : 'Sign-in successful. Loading HRIS data…', 'info');
     await loadReferenceData();
@@ -540,12 +583,27 @@ $('logoutBtn').addEventListener('click', async () => {
   const button = $('logoutBtn');
   button.disabled = true;
   try {
-    await neon.auth.signOut();
+    const result = await neon.auth.signOut();
+    if (result?.error) throw result.error;
+
+    // Confirm that Neon has cleared the current browser session.
+    const remainingUser = await readNeonSessionUser();
+    if (remainingUser) {
+      setSession(remainingUser);
+      throw new Error('Neon Auth still reports an active session after sign-out.');
+    }
+
     setSession(null);
+    closeModal();
+    showLoginMode();
     window.location.hash = '#overview';
+    setDataStatus(language === 'id' ? 'Anda telah keluar dari White Orchid.' : 'You have signed out of White Orchid.', 'success');
   } catch (error) {
     console.error('Sign-out failed:', error);
-    alert(language === 'id' ? 'Keluar gagal. Silakan muat ulang halaman.' : 'Sign out failed. Please reload the page.');
+    const message = language === 'id'
+      ? 'Neon belum menghapus sesi browser. Muat ulang halaman dan coba Keluar sekali lagi.'
+      : 'Neon has not cleared the browser session. Reload the page and try signing out again.';
+    setDataStatus(message, 'error');
   } finally {
     button.disabled = false;
   }
