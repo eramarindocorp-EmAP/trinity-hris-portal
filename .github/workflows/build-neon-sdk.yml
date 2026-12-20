@@ -1,0 +1,45 @@
+name: Build Neon browser SDK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "scripts/neon-client-entry.js"
+      - ".github/workflows/build-neon-sdk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-neon-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out portal
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pinned packages
+        run: npm install --no-audit --no-fund
+
+      - name: Bundle official Neon SDK for the browser
+        run: npm run build:neon
+
+      - name: Commit generated bundle and lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json assets/js/neon-client.js
+          if git diff --cached --quiet; then
+            echo "No generated changes."
+            exit 0
+          fi
+          git commit -m "Build pinned Neon browser SDK bundle"
+          git push
