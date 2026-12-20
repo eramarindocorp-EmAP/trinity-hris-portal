@@ -115,10 +115,13 @@
       <button type="button" class="text-action" id="requestReset" data-i18n="forgotPassword">Lupa kata sandi?</button>
       <button type="button" class="text-action" id="sendVerification" data-i18n="sendVerification">Kirim tautan verifikasi email</button>
     </div>
-    <form id="resetForm" hidden>
-      <label for="newPassword" data-i18n="newPassword">Kata sandi baru</label><input id="newPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
-      <label for="confirmPassword" data-i18n="confirmPassword">Konfirmasi kata sandi baru</label><input id="confirmPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
-      <button class="btn btn-gold full" id="submitReset" type="submit" data-i18n="setPassword">Simpan kata sandi baru</button>
+    <form id="otpForm" hidden>
+      <label for="otpCode" data-i18n="otpCode">Kode OTP dari email</label><input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" required minlength="6" maxlength="8" pattern="[0-9]{6,8}">
+      <div id="otpResetFields" hidden>
+        <label for="newPassword" data-i18n="newPassword">Kata sandi baru</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128">
+        <label for="confirmPassword" data-i18n="confirmPassword">Konfirmasi kata sandi baru</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128">
+      </div>
+      <button class="btn btn-gold full" id="submitOtp" type="submit" data-i18n="verifyCode">Verifikasi kode</button>
     </form>
     <div class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></div>
     <small data-i18n="accountHelp">Belum memiliki akun? Hubungi administrator Human Capital untuk provisioning akun. Jangan mengirimkan password melalui chat atau email.</small>
