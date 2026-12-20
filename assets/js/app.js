@@ -1,10 +1,15 @@
-import { createClient } from './neon-client.js?v=20261221-loginfix-01';
+import { createClient, BetterAuthVanillaAdapter } from './neon-client.js?v=20261221-cookie-auth-07';
 
 const AUTH_URL = 'https://ep-quiet-hat-biimid6y.neonauth.c-5.ap-southeast-1.aws.neon.tech/trinity_dev/auth';
 const DATA_API_URL = 'https://ep-quiet-hat-biimid6y.apirest.c-5.ap-southeast-1.aws.neon.tech/trinity_dev/rest/v1';
 
 const neon = createClient({
-  auth: { url: AUTH_URL },
+  auth: {
+    url: AUTH_URL,
+    // GitHub Pages and Neon Auth are separate origins. Explicitly include
+    // credentials so the browser can accept/send the Neon HttpOnly session cookie.
+    adapter: BetterAuthVanillaAdapter({ fetchOptions: { credentials: 'include' } })
+  },
   dataApi: { url: DATA_API_URL, options: { db: { schema: 'white_orchid' } } }
 });
 
