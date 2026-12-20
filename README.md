@@ -42,3 +42,13 @@ GitHub Pages is configured to publish from `main` and the repository root. The `
 
 ## Important
 Until an authorized user is provisioned, sign-in cannot succeed. Public registration is intentionally disabled. Empty job-family, position, and province tables will show as empty until approved data is imported into Neon.
+
+## White Orchid master-data seed (2026-12-21)
+- 10 job families, each in `PENDING_VALIDATION`.
+- 250 subfamily/discipline streams.
+- 5,000 draft role catalogue rows (250 disciplines × 20 career levels).
+- All 5,000 roles are `PENDING_JOB_EVALUATION`; job descriptions are `DRAFT`; JES/PFM scores are null; risk tier 0 means not yet assessed.
+- 38 province register rows with provisional Z1–Z5 macro-region groupings in `PENDING_VALIDATION`. These are not approved salary differentials; IKN is represented as a separate overlay.
+- Portal reads the full 5,000-row catalogue using 500-row Data API range requests, and renders 50 rows per page with client-side search.
+
+The register is a structured planning catalogue, not a statement of 5,000 approved or occupied positions. Complete job descriptions, JES/PFM scoring, risk assessment, geographic cost evidence and formal Human Capital/Finance approvals before any compensation or payroll use.
