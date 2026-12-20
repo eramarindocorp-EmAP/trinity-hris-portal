@@ -120,7 +120,19 @@ function showFeedback(message, kind) {
 }
 function toggleProtected(isAuthed) {
   document.querySelectorAll('.auth-section').forEach((section) => { section.hidden = !isAuthed; });
-  document.querySelectorAll('[data-private]').forEach((link) => { link.classList.toggle('nav-disabled', !isAuthed); });
+  document.querySelectorAll('[data-private]').forEach((link) => {
+    link.classList.toggle('nav-disabled', !isAuthed);
+    const lock = link.querySelector('.nav-lock');
+    if (lock) lock.hidden = !!isAuthed;
+  });
+}
+function scrollToCurrentModule() {
+  const id = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+  if (!id) return;
+  const target = document.getElementById(id);
+  if (target && !target.hidden) {
+    window.requestAnimationFrame(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
 }
 function setSession(user) {
   currentUser = user || null;
@@ -227,6 +239,7 @@ async function syncSession() {
           ? 'Sesi aktif, tetapi pembacaan data referensi gagal. Periksa izin Data API dan RLS.'
           : 'Session is active, but reference data could not be loaded. Check Data API permissions and RLS.', 'error');
       }
+      scrollToCurrentModule();
     }
     return user;
   } catch (error) {
