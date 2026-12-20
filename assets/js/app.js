@@ -114,6 +114,11 @@ function showOtpMode(mode) {
   $('confirmPassword').value = '';
 }
 function openModal(message) {
+  // Never show a sign-in prompt over an already authenticated workspace.
+  if (currentUser) {
+    closeModal();
+    return;
+  }
   modal.hidden = false;
   document.body.style.overflow = 'hidden';
   feedback.textContent = message || '';
@@ -273,22 +278,31 @@ async function loadReferenceData() {
 }
 
 async function syncSession() {
+  let user = null;
   try {
     const result = await neon.auth.getSession();
-    const user = result && result.data ? result.data.user : null;
-    setSession(user);
-    if (user) {
-      // A restored authenticated session takes precedence over the sign-in dialog.
-      if (!modal.hidden) closeModal();
-      await loadReferenceData();
-      scrollToCurrentModule();
-    }
-    return user;
+    user = result?.data?.user || null;
   } catch (error) {
     console.error('Neon Auth session check failed:', error);
     setSession(null);
     return null;
   }
+
+  // Authentication state is independent from reference-data API availability.
+  setSession(user);
+  if (!user) return null;
+
+  closeModal();
+  try {
+    await loadReferenceData();
+  } catch (error) {
+    console.error('HRIS reference data loading failed after session restore:', error);
+    setDataStatus(language === 'id'
+      ? 'Sesi administrator aktif. Sebagian data HRIS belum dapat dimuat; periksa izin Data API/RLS.'
+      : 'Administrator session is active. Some HRIS data could not be loaded; check Data API/RLS permissions.', 'error');
+  }
+  scrollToCurrentModule();
+  return user;
 }
 
 $('loginBtn').addEventListener('click', async () => {
@@ -429,6 +443,18 @@ document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && 
 
 $('loginForm').addEventListener('submit', async (event) => {
   event.preventDefault();
+
+  // Check the browser's current Neon session before asking Neon to verify
+  // the same credentials again.
+  const alreadySignedIn = currentUser || await syncSession();
+  if (alreadySignedIn) {
+    closeModal();
+    setDataStatus(language === 'id'
+      ? 'Sesi Administrator sudah aktif. Anda telah berhasil masuk.'
+      : 'The Administrator session is already active. You are signed in.', 'success');
+    return;
+  }
+
   const email = $('email').value.trim();
   const password = $('password').value;
   const button = $('submitLogin');
@@ -436,40 +462,16 @@ $('loginForm').addEventListener('submit', async (event) => {
   button.textContent = language === 'id' ? 'Memverifikasi…' : 'Verifying…';
   showFeedback(language === 'id' ? 'Menghubungkan ke Neon Auth…' : 'Connecting to Neon Auth…', 'info');
 
+  let user = null;
   try {
-    // Do not ask for credentials again when a valid Neon session already exists.
-    const existingSession = await neon.auth.getSession();
-    const existingUser = existingSession?.data?.user || null;
-    if (existingUser) {
-      setSession(existingUser);
-      closeModal();
-      $('loginForm').reset();
-      setDataStatus(language === 'id'
-        ? 'Sesi administrator sudah aktif. Anda telah berhasil masuk.'
-        : 'The administrator session is already active. You are signed in.', 'success');
-      return;
-    }
-
     const result = await neon.auth.signIn.email({ email, password, rememberMe: true });
-    if (result && result.error) throw result.error;
-
-    let user = result?.data?.user || result?.user || null;
+    if (result?.error) throw result.error;
+    user = result?.data?.user || result?.user || null;
     if (!user) {
       const sessionResult = await neon.auth.getSession();
       user = sessionResult?.data?.user || null;
     }
     if (!user) throw new Error('Neon Auth did not return an authenticated user session.');
-
-    // Authentication is complete here. Data API reads must never turn
-    // a successful sign-in into a misleading password error.
-    setSession(user);
-    closeModal();
-    $('loginForm').reset();
-    $('password').type = 'password';
-    $('togglePassword').textContent = translations[language].showPassword;
-    window.location.hash = '#overview';
-    setDataStatus(language === 'id' ? 'Login berhasil. Memuat data HRIS…' : 'Sign-in successful. Loading HRIS data…', 'info');
-    await loadReferenceData();
   } catch (error) {
     console.error('Neon Auth sign-in failed:', error);
     const detail = String(error?.code || error?.body?.code || error?.message || '').toLowerCase();
@@ -484,10 +486,32 @@ $('loginForm').addEventListener('submit', async (event) => {
         : 'Email is not verified. Use Send Email Verification Code.';
     } else {
       message = language === 'id'
-        ? 'Autentikasi belum selesai. Periksa koneksi Neon Auth dan coba kembali. Detail teknis tercatat di konsol browser.'
-        : 'Authentication did not complete. Check the Neon Auth connection and retry. Technical details are recorded in the browser console.';
+        ? 'Neon Auth tidak menyelesaikan autentikasi. Detail teknis tercatat di konsol browser.'
+        : 'Neon Auth did not complete authentication. Technical details are recorded in the browser console.';
     }
     showFeedback(message, 'error');
+    button.disabled = false;
+    button.textContent = translations[language].signIn;
+    return;
+  }
+
+  // Credentials were accepted. Establish the authenticated UI first.
+  setSession(user);
+  closeModal();
+  $('loginForm').reset();
+  $('password').type = 'password';
+  $('togglePassword').textContent = translations[language].showPassword;
+  window.location.hash = '#overview';
+
+  // Reference queries are a separate operation and cannot invalidate login.
+  try {
+    setDataStatus(language === 'id' ? 'Login berhasil. Memuat data HRIS…' : 'Sign-in successful. Loading HRIS data…', 'info');
+    await loadReferenceData();
+  } catch (error) {
+    console.error('HRIS data loading failed after successful sign-in:', error);
+    setDataStatus(language === 'id'
+      ? 'Login berhasil dan sesi Administrator aktif. Namun data HRIS gagal dimuat; periksa Data API/RLS.'
+      : 'Sign-in succeeded and the Administrator session is active. HRIS data failed to load; check Data API/RLS.', 'error');
   } finally {
     button.disabled = false;
     button.textContent = translations[language].signIn;
