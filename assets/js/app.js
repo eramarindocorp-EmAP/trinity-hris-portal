@@ -21,7 +21,7 @@ const translations = {
     workspace:'TRINITY WORKSPACE',dashboard:'Dashboard',organization:'Organisasi',positions:'Job & Position',salary:'Struktur Gaji',
     allowances:'Tunjangan',governance:'Governance',audit:'Audit Trail',authOnly:'Hanya akses terautentikasi',
     peopleGovernance:'People Governance',signIn:'Masuk',signOut:'Keluar',heroText:'Arsitektur tenaga kerja terpadu, tata kelola kompensasi, dan operasi human capital yang akuntabel.',
-    secureAccess:'Akses ruang kerja aman ↗',viewGovernance:'Lihat kerangka governance',systemOverview:'IKHTISAR SISTEM',commandDashboard:'Dashboard Komando',
+    secureAccess:'Akses ruang kerja aman ↗',openWorkspace:'Buka ruang kerja internal ↗',viewGovernance:'Lihat kerangka governance',systemOverview:'IKHTISAR SISTEM',commandDashboard:'Dashboard Komando',
     illustrative:'Target desain dan kerangka referensi — bukan total karyawan atau payroll.',positionTarget:'Target kerangka posisi',
     targetOnly:'Target desain · posisi belum diimpor',provinceTarget:'Target cakupan provinsi',mappingPending:'Data pemetaan menunggu impor',
     gradeFramework:'Kerangka salary grade',provisional:'Model referensi sementara',experienceFramework:'Level pengalaman',sixLevels:'Enam level sementara',
@@ -45,7 +45,7 @@ const translations = {
     workspace:'TRINITY WORKSPACE',dashboard:'Dashboard',organization:'Organization',positions:'Job & Position',salary:'Salary Structure',
     allowances:'Allowances',governance:'Governance',audit:'Audit Trail',authOnly:'Authenticated access only',
     peopleGovernance:'People Governance',signIn:'Sign in',signOut:'Sign out',heroText:'Integrated workforce architecture, compensation governance, and accountable human-capital operations.',
-    secureAccess:'Access secure workspace ↗',viewGovernance:'View governance framework',systemOverview:'SYSTEM OVERVIEW',commandDashboard:'Command dashboard',
+    secureAccess:'Access secure workspace ↗',openWorkspace:'Open secure workspace ↗',viewGovernance:'View governance framework',systemOverview:'SYSTEM OVERVIEW',commandDashboard:'Command dashboard',
     illustrative:'Design targets and reference framework — not employee or payroll totals.',positionTarget:'Position framework target',
     targetOnly:'Design target · not imported positions',provinceTarget:'Province coverage target',mappingPending:'Province mapping dataset pending import',
     gradeFramework:'Salary grade framework',provisional:'Provisional reference model',experienceFramework:'Experience levels',sixLevels:'Six provisional levels',
@@ -67,6 +67,13 @@ const translations = {
   }
 };
 
+function updateHeroAction() {
+  const button = $('heroLogin');
+  if (!button) return;
+  button.textContent = currentUser
+    ? translations[language].openWorkspace
+    : translations[language].secureAccess;
+}
 function applyLanguage() {
   document.documentElement.lang = language;
   document.querySelectorAll('[data-i18n]').forEach((node) => {
@@ -74,6 +81,7 @@ function applyLanguage() {
     if (translations[language][key]) node.textContent = translations[language][key];
   });
   $('lang').textContent = language === 'id' ? 'ID / EN' : 'EN / ID';
+  updateHeroAction();
   if ($('togglePassword')) {
     $('togglePassword').textContent = $('password').type === 'password'
       ? translations[language].showPassword
@@ -145,6 +153,7 @@ function setSession(user) {
   $('loginBtn').hidden = isAuthenticated;
   $('sessionControls').hidden = !isAuthenticated;
   $('sessionUser').textContent = currentUser ? (currentUser.name || currentUser.email || 'Authorized user') : '';
+  updateHeroAction();
   toggleProtected(isAuthenticated);
   $('liveSummary').hidden = !isAuthenticated;
   $('organizationLists').hidden = !isAuthenticated;
@@ -269,6 +278,8 @@ async function syncSession() {
     const user = result && result.data ? result.data.user : null;
     setSession(user);
     if (user) {
+      // A restored authenticated session takes precedence over the sign-in dialog.
+      if (!modal.hidden) closeModal();
       await loadReferenceData();
       scrollToCurrentModule();
     }
@@ -280,8 +291,29 @@ async function syncSession() {
   }
 }
 
-$('loginBtn').addEventListener('click', () => { showLoginMode(); openModal(''); });
-$('heroLogin').addEventListener('click', () => { showLoginMode(); openModal(''); });
+$('loginBtn').addEventListener('click', async () => {
+  const user = currentUser || await syncSession();
+  if (user) {
+    closeModal();
+    scrollToCurrentModule();
+    return;
+  }
+  showLoginMode();
+  openModal('');
+});
+$('heroLogin').addEventListener('click', async () => {
+  const user = currentUser || await syncSession();
+  if (user) {
+    closeModal();
+    if (!window.location.hash || window.location.hash === '#overview') {
+      window.location.hash = '#positions';
+    }
+    scrollToCurrentModule();
+    return;
+  }
+  showLoginMode();
+  openModal('');
+});
 
 $('requestReset').addEventListener('click', async () => {
   const email = $('email').value.trim();
@@ -405,6 +437,19 @@ $('loginForm').addEventListener('submit', async (event) => {
   showFeedback(language === 'id' ? 'Menghubungkan ke Neon Auth…' : 'Connecting to Neon Auth…', 'info');
 
   try {
+    // Do not ask for credentials again when a valid Neon session already exists.
+    const existingSession = await neon.auth.getSession();
+    const existingUser = existingSession?.data?.user || null;
+    if (existingUser) {
+      setSession(existingUser);
+      closeModal();
+      $('loginForm').reset();
+      setDataStatus(language === 'id'
+        ? 'Sesi administrator sudah aktif. Anda telah berhasil masuk.'
+        : 'The administrator session is already active. You are signed in.', 'success');
+      return;
+    }
+
     const result = await neon.auth.signIn.email({ email, password, rememberMe: true });
     if (result && result.error) throw result.error;
 
