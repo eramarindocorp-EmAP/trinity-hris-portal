@@ -327,7 +327,23 @@
           <div><b>Status Owner</b><span>Penanggung jawab kebenaran status saat ini.</span></div>
           <div><b>Evidence</b><span>Decision record, approval, kontrak, checklist atau bukti sah lain.</span></div>
         </div>
-        <p class="fg-footnote">Status Owner tidak otomatis menjadi Transition Owner. Unauthorized Status Change ditandai sebagai Status Integrity Issue dan harus divalidasi, ditahan bila material, lalu dieskalasikan.</p>
+        <div class="fg-subsection">
+          <h3>RACI — pengelolaan transisi status</h3>
+          <div class="fg-table-wrap">
+            <table>
+              <thead><tr><th>Aktivitas transisi</th><th>R — Responsible</th><th>A — Accountable</th><th>C — Consulted</th><th>I — Informed</th></tr></thead>
+              <tbody>
+                <tr><td>Inisiasi transisi</td><td>Transition Owner</td><td>Process Owner</td><td>Status Owner / Legal / Risk</td><td>Decision Owner</td></tr>
+                <tr><td>Validasi trigger dan condition</td><td>Process / Control Specialist</td><td>Process Owner</td><td>Legal / Risk / Finance</td><td>Requestor</td></tr>
+                <tr><td>Persetujuan transisi bila diwajibkan</td><td>Approval Administrator</td><td>Approver / Approval Authority</td><td>Decision Owner</td><td>Transition Owner</td></tr>
+                <tr><td>Pembaruan master status</td><td>Status Administrator</td><td>Status Owner</td><td>Transition Owner</td><td>Stakeholders</td></tr>
+                <tr><td>Verifikasi evidence dan audit trail</td><td>Finance Control / Document Controller</td><td>Control Owner</td><td>Legal / Compliance / Internal Audit sesuai kebutuhan</td><td>Management</td></tr>
+                <tr><td>Penutupan transisi</td><td>Transition Owner</td><td>Process Owner / Decision Owner sesuai domain</td><td>Status Owner / Control Owner</td><td>Stakeholders</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p class="fg-footnote">Transition ID menggunakan format TRN-[DOMAIN]-[YEAR]-[NUMBER], misalnya TRN-TRX-2026-0001. Status Owner tidak otomatis menjadi Transition Owner. Unauthorized Status Change ditandai sebagai Status Integrity Issue dan harus divalidasi, ditahan bila material, lalu dieskalasikan.</p>
       </section>
 
       <section class="fg-section" id="register">
