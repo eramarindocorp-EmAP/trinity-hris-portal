@@ -67,6 +67,7 @@
   <div><span class="fgm-small-label">FRAMEWORK PURPOSE</span><h3>Finance Department Governance</h3><p>Mengatur struktur organisasi, mandat enam fungsi utama, proses end-to-end, kebijakan, kontrol, kompetensi, transformasi, investasi, transaksi korporasi dan group finance governance.</p></div>
   <div class="fgm-summary-pills"><span>Finance</span><span>Accounting</span><span>Tax</span><span>Budgeting</span><span>Treasury</span><span>Cash &amp; Vault</span></div>
  </div>
+ <figure class="fgm-diagram fgm-dept-map" id="fgmDepartmentMap"><img src="./assets/images/finance-department-six-division.svg" alt="Struktur enam divisi Departemen Keuangan"><figcaption>Gambar 1A. Enam divisi fungsional Finance Department dan shared control environment.</figcaption></figure>
  <div class="fgm-chapter-grid" id="fgmChapters" aria-live="polite"></div>
  <div class="fgm-no-results" id="fgmNoResults" hidden>Tidak ada bab yang cocok. Ubah kata pencarian.</div>
 </section>
@@ -111,6 +112,38 @@
   <article><b>G7 · Operations &amp; Assurance</b><span>Commissioning, reconciliation, audit trail and post-investment review.</span></article>
  </div>
  <div class="fgm-hardstop"><div><span>HARD STOP</span><h3>No evidence — no release</h3></div><p>Apabila otorisasi, dana tersedia yang diverifikasi, kesiapan proyek atau bukti milestone belum terpenuhi, penarikan modal atau pembayaran terkait harus ditahan dan dieskalasikan. Model, dashboard, AI, sponsor proyek, atau angka indicative capital ceiling tidak menggantikan bukti hukum dan verifikasi pendanaan.</p></div>
+</section>
+
+<section class="fgm-section" id="omega-addendum">
+ <div class="fgm-section-heading">
+  <div><span class="fgm-chapter-label">IMPLEMENTATION ADDENDUM · ANNEX A–F</span><span class="fgm-eyebrow">MODEL, RELEASE &amp; VALIDATION PACK</span></div>
+  <h2>Addendum implementasi dan lampiran OMEGA</h2>
+  <p>Bagian ini mempertahankan struktur addendum dan lampiran dari sumber OMEGA v1.0. Rincian nominal, asumsi model, hasil run, serta data sensitif tidak ditampilkan dalam edisi publik.</p>
+ </div>
+ <div class="fgm-addendum-grid">
+  <article><b>A · Status, Scope &amp; Capital Reconciliation</b><p>Menjelaskan batas penggunaan model, status mandat dan funding, serta pemisahan pagu indikatif dari dana yang diverifikasi dan tersedia.</p></article>
+  <article><b>B · 10-Sector × 20-Year Model</b><p>Kerangka input dan parameter sektoral untuk revenue, EBITDA margin, growth, construction lag, utilization, WACC dan volatility. Nilai parameter rinci tetap pada naskah terkendali.</p></article>
+  <article><b>C · Cash-Flow Logic &amp; Formula Governance</b><p>Urutan deployment, cumulative/productive capital, revenue, EBITDA, tax proxy, maintenance CAPEX, working capital, operating cash flow, project cash flow dan NPV.</p></article>
+  <article><b>D · Monte Carlo Engine</b><p>Annual correlated revenue shocks, dependensi lintas sektor, reproducibility, P5/P50/P95, VaR, Expected Shortfall, convergence dan model validation.</p></article>
+  <article><b>E · Initial Model Run — Negative Signal</b><p>Sumber mencatat hasil awal agregat yang negatif dan menegaskan bahwa model tersebut belum mendukung investment approval. Asumsi harus diuji ulang dengan bukti proyek aktual, bukan diubah semata-mata untuk menghasilkan NPV positif.</p></article>
+  <article><b>F · Regression &amp; Econometric Policy</b><p>Model OLS, panel FE/RE, time series/VAR/ARDL, logistic, survival/duration dan causal design beserta validation requirements; data sintetis tidak dianggap bukti empiris.</p></article>
+  <article><b>G · Model Governance &amp; Release Gates</b><p>Model change control, versioning, independent challenge, regression tests, approval, archive, dan gate evidence sebelum release.</p></article>
+  <article><b>H · Implementation Files &amp; Data Contract</b><p>Spesifikasi workbook, engine output, CSV/JSON data contract, metadata, dashboard prototype dan hasil per-run.</p></article>
+  <article><b>I · Required Inputs Before Production</b><p>Investor/UBO, source of funds, bank confirmation, project scope, land/title, permits, engineering, CAPEX, offtake, debt, tax, model data dan independent reviews.</p></article>
+  <article><b>J · Approval &amp; Sign-Off</b><p>Prepared, reviewed, independent model review, legal review, corporate approval dan evidence sign-off.</p></article>
+ </div>
+ <div class="fgm-annex-table">
+  <h3>Master annex register</h3>
+  <div class="fgm-table-scroll"><table class="fgm-table"><thead><tr><th>Lampiran</th><th>Judul sumber</th><th>Penggunaan</th></tr></thead><tbody>
+   <tr><td><b>A</b></td><td>Capital Release Governor</td><td>Mandate, funding, project readiness, risk, procurement, milestone dan reconciliation gates.</td></tr>
+   <tr><td><b>B</b></td><td>Proposed Initial Risk Limits</td><td>Usulan indikator dan limit awal yang harus dikalibrasi; nilai tidak dipublikasikan di halaman ini.</td></tr>
+   <tr><td><b>C</b></td><td>Roadmap Financial Deployment</td><td>Fase Foundation &amp; Pilot, Expansion, Industrial Scaling, Large-Scale Transformation dan Optimization; angka tahunan ditahan pada controlled copy.</td></tr>
+   <tr><td><b>D</b></td><td>Monte Carlo Model Validation Checklist</td><td>Data quality, correlation/tail dependence, seed, convergence, backtesting, challenger model dan independent validation.</td></tr>
+   <tr><td><b>E</b></td><td>Documents Required Before First Capital Release</td><td>15 kelompok bukti wajib mulai dari investor identity dan bank verification hingga milestone certification dan audit trail.</td></tr>
+   <tr><td><b>F</b></td><td>Definitions &amp; Abbreviations</td><td>ALCO, CAPEX/OPEX, CFADS, CRO, DSCR, EWI/KRI, FDI, FS, IRR, NPV, PMA, SPV, VaR/ES dan WACC.</td></tr>
+  </tbody></table></div>
+ </div>
+ <div class="fgm-integrity-note"><b>Model integrity note:</b> sumber OMEGA menyatakan tidak ada data investor, beneficial ownership, source-of-funds, bank confirmation, executed mandate atau project pipeline yang diserahkan untuk implementasi model saat versi tersebut disusun. Karena itu tidak ada bagian addendum yang boleh dibaca sebagai verifikasi pendanaan, proyeksi tervalidasi, atau otorisasi pencairan.</div>
 </section>
 
 <section class="fgm-section" id="governance">
