@@ -12,6 +12,10 @@ on:
       - "assets/css/finance-governance.css"
       - "assets/js/finance-governance.js"
       - "assets/images/bab-xx-*.svg"
+      - "finance-governance-master.html"
+      - "assets/css/finance-governance-master.css"
+      - "assets/js/finance-governance-master.js"
+      - "assets/images/finance-governance-*.svg"
       - "scripts/neon-client-entry.js"
       - ".github/workflows/build-neon-sdk.yml"
   workflow_dispatch:
@@ -43,6 +47,7 @@ jobs:
         run: |
           node --check assets/js/app.js
           node --check assets/js/finance-governance.js
+          node --check assets/js/finance-governance-master.js
 
       - name: Commit generated bundle and lockfile
         run: |
