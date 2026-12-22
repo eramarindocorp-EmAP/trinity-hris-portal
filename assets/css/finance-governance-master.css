@@ -87,3 +87,10 @@ body.fgm-body{margin:0;background:#f3f6f3;color:var(--fgm-ink);font-family:'DM S
 .fgm-annex-table{margin-top:22px}
 .fgm-annex-table h3{font:600 19px 'Playfair Display';color:#1c3a4c}
 @media(max-width:760px){.fgm-addendum-grid{grid-template-columns:1fr}}
+
+
+.fgm-fulltext-links{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 20px}
+.fgm-fulltext-links a{display:block;padding:15px 17px;background:#fff;border:1px solid var(--fgm-line);border-left:3px solid var(--fgm-gold);border-radius:5px;text-decoration:none}
+.fgm-fulltext-links b{display:block;color:#234354;font:600 15px 'Playfair Display'}
+.fgm-fulltext-links span{display:block;margin-top:6px;color:#75848a;font-size:9px;line-height:1.6}
+@media(max-width:760px){.fgm-fulltext-links{grid-template-columns:1fr}}
