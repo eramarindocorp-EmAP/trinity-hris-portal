@@ -57,6 +57,7 @@ function fgmRender(){
  const entries=data.filter(c=>[c.no,c.title,c.en||"",c.purpose,...(c.focus||[]),...(c.evidence||[]),c.owner].join(" ").toLowerCase().includes(q));
  const el=document.getElementById("fgmChapters");
  const meta=TRACK_META[activeTrack];
+ const deptMap=document.getElementById("fgmDepartmentMap"); if(deptMap) deptMap.hidden=(activeTrack!=="department");
  document.getElementById("fgmTrackSummary").innerHTML="<div><span class='fgm-small-label'>FRAMEWORK PURPOSE</span><h3>"+fgmSafe(meta.title)+"</h3><p>"+fgmSafe(meta.sub)+"</p><p class='fgm-track-notice'>"+fgmSafe(meta.notice)+"</p></div><div class='fgm-summary-pills'>"+meta.pill.map(x=>"<span>"+fgmSafe(x)+"</span>").join("")+"</div>";
  el.innerHTML=entries.map(c=>{
  const controls=(c.focus||[]).map(x=>"<li>"+fgmSafe(x)+"</li>").join("");
