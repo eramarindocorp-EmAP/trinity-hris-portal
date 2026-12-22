@@ -16,6 +16,11 @@ on:
       - "assets/css/finance-governance-master.css"
       - "assets/js/finance-governance-master.js"
       - "assets/images/finance-governance-*.svg"
+      - "finance-department-master-full.html"
+      - "omega-financial-governance-public.html"
+      - "assets/css/finance-fulltext.css"
+      - "assets/js/finance-dept-fulltext.js"
+      - "assets/js/omega-public-reference.js"
       - "scripts/neon-client-entry.js"
       - ".github/workflows/build-neon-sdk.yml"
   workflow_dispatch:
@@ -48,6 +53,8 @@ jobs:
           node --check assets/js/app.js
           node --check assets/js/finance-governance.js
           node --check assets/js/finance-governance-master.js
+          node --check assets/js/finance-dept-fulltext.js
+          node --check assets/js/omega-public-reference.js
 
       - name: Commit generated bundle and lockfile
         run: |
