@@ -8,6 +8,10 @@ on:
       - "index.html"
       - "assets/js/app.js"
       - "assets/css/app.css"
+      - "finance-governance.html"
+      - "assets/css/finance-governance.css"
+      - "assets/js/finance-governance.js"
+      - "assets/images/bab-xx-*.svg"
       - "scripts/neon-client-entry.js"
       - ".github/workflows/build-neon-sdk.yml"
   workflow_dispatch:
@@ -36,7 +40,9 @@ jobs:
         run: npm run build:neon
 
       - name: Check portal JavaScript syntax
-        run: node --check assets/js/app.js
+        run: |
+          node --check assets/js/app.js
+          node --check assets/js/finance-governance.js
 
       - name: Commit generated bundle and lockfile
         run: |
